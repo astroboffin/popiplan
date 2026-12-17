@@ -1,0 +1,175 @@
+"""Static web site: an index of the nebulae and one page each, generated from the database."""
+import json
+import os
+import shutil
+import urllib.parse
+from collections import defaultdict
+from datetime import datetime, timezone
+from importlib import resources
+
+import numpy as np
+from astropy import units as u
+from astropy.coordinates import SkyCoord
+from jinja2 import Environment, PackageLoader, select_autoescape
+
+from .colour import diameter
+
+ARC_POOR = 1.5   # an arc fit with an rms above this many pixels is marked on the page
+MASH_STATUS = {"T": "true PN (MASH)", "L": "likely PN (MASH)", "P": "possible PN (MASH)"}
+SPECTRUM_FILES = (("spectrum_2d", "2D"), ("spectrum_2d_skysub", "2D sky-subtracted"),
+                  ("spectrum_2d_flux", "2D flux-calibrated"), ("spectrum_1d", "1D"),
+                  ("spectrum_1d_flux", "1D flux-calibrated"))
+
+
+def products_of(con, pn_id):
+    out = defaultdict(list)
+    for r in con.execute("SELECT * FROM product WHERE pn_id=? ORDER BY date_obs, label", (pn_id,)):
+        out[r["kind"]].append(dict(r, meta=json.loads(r["meta"]) if r["meta"] else {}))
+    return out
+
+
+def catalogued_diameter(pn):
+    return diameter(pn) if (pn["mash_maj_arcsec"] or pn["hash_radius_arcsec"] or pn["simbad_maj_arcmin"]) else None
+
+
+def sexagesimal(pn, precision):
+    """Right ascension and declination as h:m:s and d:m:s."""
+    coord = SkyCoord(pn["ra"] * u.deg, pn["dec"] * u.deg)
+    # astropy's formatter trips numpy's invalid-value flag on valid input
+    with np.errstate(invalid="ignore"):
+        return (coord.ra.to_string(u.hourangle, sep=":", precision=precision, pad=True),
+                coord.dec.to_string(sep=":", precision=precision, alwayssign=True, pad=True))
+
+
+def facts_of(pn, idents):
+    rows = [
+        ("Position (ICRS)", " ".join(sexagesimal(pn, 1)) + f"  ({pn['ra']:.5f}, {pn['dec']:+.5f}; "
+         f"from {pn['coord_source']})"),
+        ("Galactic", f"l = {pn['glon']:.3f}°, b = {pn['glat']:+.3f}°"),
+    ]
+    others = [i for i in idents if i not in (pn["name"], "PN " + pn["png"])]
+    if others:
+        rows.append(("Other names", ", ".join(others[:12]) + (" …" if len(others) > 12 else "")))
+    status = [MASH_STATUS.get(pn["mash_status"]), f"SIMBAD type {pn['otype']}" if pn["otype"] else None,
+              f"HASH status {pn['hash_status']}" if pn["hash_status"] else None]
+    if any(status):
+        rows.append(("Classification", "; ".join(s for s in status if s)))
+    size = []
+    if pn["mash_maj_arcsec"]:
+        size.append(f"{pn['mash_maj_arcsec']:.0f}″ × {pn['mash_min_arcsec'] or pn['mash_maj_arcsec']:.0f}″ (MASH)")
+    if pn["hash_radius_arcsec"]:
+        size.append(f"radius {pn['hash_radius_arcsec']:.1f}″ (HASH)")
+    if pn["simbad_maj_arcmin"]:
+        size.append(f"{pn['simbad_maj_arcmin'] * 60:.0f}″ (SIMBAD)")
+    if size:
+        rows.append(("Size", "; ".join(size)))
+    if pn["mash_morph"]:
+        rows.append(("Morphology", f"{pn['mash_morph']} (MASH class)"))
+    if pn["gaia_id"]:
+        star = f"Gaia DR3 {pn['gaia_id']}"
+        if pn["gaia_g"]:
+            star += f", G = {pn['gaia_g']:.2f}"
+        if pn["gaia_bp_rp"] is not None:
+            star += f", BP−RP = {pn['gaia_bp_rp']:.2f}"
+        if pn["gaia_reliability"] is not None:
+            star += f"; identification reliability {pn['gaia_reliability']:.2f}"
+        rows.append(("Central star", star))
+        if pn["gaia_plx"] is not None:
+            rows.append(("Parallax", f"{pn['gaia_plx']:.3f} ± {pn['gaia_plx_err']:.3f} mas"))
+    if pn["dist_pc"]:
+        rows.append(("Distance", f"{pn['dist_pc']:.0f} pc ({pn['dist_lo_pc']:.0f}–{pn['dist_hi_pc']:.0f}; "
+                                 "Chornay & Walton 2021)"))
+    if pn["sp_type"] or pn["mash_cs"]:
+        rows.append(("Spectral type", pn["sp_type"] or pn["mash_cs"]))
+    if pn["rv"] is not None:
+        rows.append(("Radial velocity", f"{pn['rv']:.1f} km/s (SIMBAD)"))
+    return rows
+
+
+def links_of(pn):
+    position = urllib.parse.quote(f"{pn['ra']:.5f} {pn['dec']:+.5f}")
+    links = []
+    if pn["simbad_id"]:
+        links.append(("SIMBAD", "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=" + urllib.parse.quote(pn["simbad_id"])))
+    links.append(("Aladin Lite", f"https://aladin.cds.unistra.fr/AladinLite/?target={position}&fov=0.12"))
+    links.append(("ESO archive", "https://archive.eso.org/scienceportal/home?pos="
+                  f"{pn['ra']:.5f},{pn['dec']:.5f}&r=0.05"))
+    return links
+
+
+def run(cfg, con):
+    env = Environment(loader=PackageLoader("forspn"), autoescape=select_autoescape())
+    site = cfg.site
+    (site / "pn").mkdir(parents=True, exist_ok=True)
+    static = site / "static"
+    static.mkdir(exist_ok=True)
+    for name in ("style.css", "index.js"):
+        shutil.copyfile(resources.files("forspn") / "static" / name, static / name)
+    # the product tree is linked, not copied
+    link = site / "products"
+    if not link.exists():
+        link.symlink_to(os.path.relpath(cfg.products, site), target_is_directory=True)
+
+    libs = sorted(cfg.pipeline.glob("lib*/esopipes-plugins/fors-*"))
+    common = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+              "pipeline": libs[-1].name.split("-", 1)[1] if libs else ""}
+    cards = []
+    n_images = n_spectra = 0
+    pns = con.execute("SELECT * FROM pn WHERE pn_id IN (SELECT pn_id FROM product) ORDER BY name").fetchall()
+    for pn in pns:
+        products = products_of(con, pn["pn_id"])
+        idents = [r["ident"] for r in con.execute("SELECT ident FROM pn_ident WHERE pn_id=? ORDER BY ident",
+                                                  (pn["pn_id"],))]
+        previews = {p["label"]: p["path"] for p in products["preview"]}
+        images = [dict(im, preview=previews.get(im["label"])) for im in products["image"]]
+        by_frame = defaultdict(dict)
+        for kind, _ in SPECTRUM_FILES + (("spectrum_plot", ""),):
+            for p in products[kind]:
+                by_frame[p["label"]][kind] = p
+        phase3 = defaultdict(list)
+        for p in sorted(products["eso_phase3"], key=lambda p: p["meta"]["separation_arcsec"]):
+            phase3[p["dp_ids"]].append(p)
+        spectra = []
+        for dp_id, kinds in sorted(by_frame.items()):
+            first = next(iter(kinds.values()))
+            rms, step = first["meta"].get("arc_rms_angstrom"), first["meta"].get("dispersion")
+            spectra.append(dict(first, plot=kinds["spectrum_plot"]["path"] if "spectrum_plot" in kinds else None,
+                                arc_poor=bool(rms and step and rms > ARC_POOR * step),
+                                files=[(text, kinds[k]["path"]) for k, text in SPECTRUM_FILES if k in kinds],
+                                phase3=phase3.get(dp_id, [])))
+        frames = []
+        for f in con.execute(
+                "SELECT f.*, s.status, s.message FROM frame f LEFT JOIN frame_status s "
+                "ON s.dp_id = f.dp_id AND s.step = CASE f.ins_mode WHEN 'IMG' THEN 'images' ELSE 'spectra' END "
+                "WHERE f.pn_id=? ORDER BY f.date_obs, f.dp_id", (pn["pn_id"],)):
+            frames.append(dict(f, setup=" ".join(x for x in (f["filter"], f["grism"], f["slit"]) if x)))
+        programmes = con.execute(
+            "SELECT * FROM programme WHERE prog_id IN (SELECT DISTINCT prog_id FROM frame WHERE pn_id=?) "
+            "ORDER BY prog_id", (pn["pn_id"],)).fetchall()
+        page = env.get_template("pn.html").render(
+            root="../", pn=pn, facts=facts_of(pn, idents), links=links_of(pn), images=images, spectra=spectra,
+            colour=products["colour"][0] if products["colour"] else None,
+            field=products["field"][0] if products["field"] else None, frames=frames,
+            n_failed=sum(1 for f in frames if f["status"] != "ok"), programmes=programmes, **common)
+        (site / "pn" / f"{pn['slug']}.html").write_text(page)
+        n_images += len(images)
+        n_spectra += len(spectra)
+        ra_text, dec_text = sexagesimal(pn, 0)
+        # UT dates of the frames behind the products; none if only spectra reduced by ESO are listed
+        observed = sorted(f["date_obs"][:10] for f in frames if f["status"] == "ok")
+        cards.append({
+            "slug": pn["slug"], "name": pn["name"], "png": pn["png"], "ra": pn["ra"],
+            "ra_text": ra_text, "dec_text": dec_text,
+            "first": observed[0] if observed else "", "last": observed[-1] if observed else "",
+            "diameter": catalogued_diameter(pn), "status": MASH_STATUS.get(pn["mash_status"], ""),
+            "filters": sorted({im["setup"] for im in images}), "n_spectra": len(spectra),
+            "thumb": products["thumb"][0]["path"] if products["thumb"] else None, "in_popiplan": pn["in_popiplan"],
+            # Each name loses its inner spaces, so that "eso330-9" finds "ESO 330-9".
+            # index.js looks for every typed word in this text, and a word has no spaces.
+            "search": " ".join("".join(name.split()) for name in [pn["name"], pn["png"]] + idents).lower(),
+        })
+    index = env.get_template("index.html").render(
+        root="", pns=cards, n_images=n_images, n_spectra=n_spectra,
+        n_selected=con.execute("SELECT count(*) FROM pn").fetchone()[0], **common)
+    (site / "index.html").write_text(index)
+    print(f"site: {len(cards)} nebulae, {n_images} images, {n_spectra} spectra in {site}")

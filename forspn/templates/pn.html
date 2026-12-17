@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ pn.name }} — FORS data{% endblock %}
+{% block body %}
+<header>
+<div class="crumbs"><a href="../index.html">All nebulae</a></div>
+<h1>{{ pn.name }}</h1>
+<p class="lead">PN {{ pn.png }}{% if pn.in_popiplan %} · POPIPlaN target{% endif %}</p>
+</header>
+<main>
+<div class="top">
+  <figure>
+    {% if colour %}
+    <a href="../products/{{ colour.path }}"><img src="../products/{{ colour.path }}" alt="Colour image of {{ pn.name }}"></a>
+    <figcaption>{{ colour.meta.size_arcsec }}″ on a side, north up, east left.
+      Red: {{ colour.meta.red }}; green: {{ colour.meta.green }}; blue: {{ colour.meta.blue }}.
+      {% if field %}<a href="../products/{{ field.path }}">Whole field</a>.{% endif %}</figcaption>
+    {% else %}<figcaption>No image has been reduced for this nebula.</figcaption>{% endif %}
+  </figure>
+  <div>
+    <table class="facts">
+      {% for label, value in facts %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
+      <tr><th>Elsewhere</th><td>{% for text, url in links %}<a href="{{ url }}">{{ text }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+    </table>
+    {% if pn.mash_comments %}<p class="note">MASH note: {{ pn.mash_comments }}</p>{% endif %}
+  </div>
+</div>
+
+{% if images %}
+<h2>Images</h2>
+<p class="note">Stacks of all exposures of a filter, sky-subtracted, in electrons per second, on one grid of
+{{ images[0].meta.pixel_scale }}″ pixels for all filters of this nebula. Not flux-calibrated.</p>
+<div class="scroll"><table>
+<tr><th></th><th>Filter</th><th>Instrument</th><th>Exposures</th><th>Total time</th><th>Image quality</th>
+    <th>First exposure</th><th>Programme</th><th>File</th></tr>
+{% for im in images %}
+<tr>
+  <td>{% if im.preview %}<a href="../products/{{ im.preview }}"><img class="thumb" src="../products/{{ im.preview }}" alt="{{ im.setup }} image" loading="lazy"></a>{% endif %}</td>
+  <td>{{ im.setup }}</td>
+  <td>{{ im.instrument }}<br><span class="note">{{ im.meta.detector }}</span></td>
+  <td class="num">{{ im.n_frames }}</td>
+  <td class="num">{{ im.exptime|round|int }} s</td>
+  <td class="num">{% if im.meta.fwhm %}{{ im.meta.fwhm }}″{% else %}—{% endif %}</td>
+  <td class="num">{{ im.date_obs[:10] }}</td>
+  <td>{{ im.prog_ids }}</td>
+  <td><a href="../products/{{ im.path }}">FITS</a>{% if im.meta.astrometry_header_only %}<br><span class="note bad">{{ im.meta.astrometry_header_only }} chip images placed with header coordinates</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</table></div>
+{% endif %}
+
+{% if spectra %}
+<h2>Long-slit spectra</h2>
+<p class="note">One row per detector chip. 2D spectra are rectified and wavelength-calibrated; the version without sky
+subtraction keeps nebular emission that fills the slit. 1D spectra are the pipeline's extractions of the objects it found.</p>
+<div class="scroll"><table>
+<tr><th>Quick look</th><th>Start (UT)</th><th>Setup</th><th>Exposure</th><th>Range</th><th>Calibration</th><th>Programme</th><th>Files</th></tr>
+{% for sp in spectra %}
+<tr>
+  <td>{% if sp.plot %}<a href="../products/{{ sp.plot }}"><img class="plot" src="../products/{{ sp.plot }}" alt="Quick-look plot" loading="lazy"></a>{% endif %}</td>
+  <td class="num">{{ sp.date_obs[:19]|replace("T", " ") }}<br><span class="note">{{ sp.instrument }} · chip {{ sp.chip }}</span></td>
+  <td>{{ sp.setup }}</td>
+  <td class="num">{{ sp.exptime|round|int }} s</td>
+  <td class="num">{{ sp.meta.wave_min|round|int }}–{{ sp.meta.wave_max|round|int }} Å</td>
+  <td>{% if sp.meta.flux_calibration %}flux: {{ sp.meta.flux_calibration }}{% else %}not flux-calibrated{% endif %}<br>
+      <span class="note{% if sp.arc_poor %} bad{% endif %}">arc fit rms {{ sp.meta.arc_rms_angstrom }} Å{% if sp.arc_poor %}: check the wavelength scale{% endif %}</span></td>
+  <td>{{ sp.prog_ids }}</td>
+  <td class="files">{% for text, path in sp.files %}<a href="../products/{{ path }}">{{ text }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}
+      {% if sp.phase3 %}<br><a href="{{ sp.phase3[0].path }}" title="{{ sp.phase3[0].label }} ({{ sp.phase3[0].meta.collection }})">ESO 1D product</a>
+      <span class="note">{{ sp.phase3[0].meta.separation_arcsec }}″ from the PN</span>
+      {% if sp.phase3|length > 1 %}<details><summary>{{ sp.phase3|length - 1 }} more objects</summary>
+      {% for p3 in sp.phase3[1:] %}<a href="{{ p3.path }}" title="{{ p3.label }}">{{ p3.meta.separation_arcsec }}″ away</a><br>{% endfor %}</details>{% endif %}{% endif %}</td>
+</tr>
+{% endfor %}
+</table></div>
+{% endif %}
+
+<h2>Raw frames</h2>
+<details>
+<summary>{{ frames|length }} science frames in the ESO archive, {{ n_failed }} not reduced</summary>
+<div class="scroll"><table>
+<tr><th>Archive file</th><th>Mode</th><th>Setup</th><th>Exposure</th><th>Programme</th><th>Reduction</th></tr>
+{% for f in frames %}
+<tr>
+  <td><a href="https://dataportal.eso.org/dataPortal/file/{{ f.dp_id }}">{{ f.dp_id }}</a></td>
+  <td>{{ f.ins_mode }}</td>
+  <td>{{ f.setup }}</td>
+  <td class="num">{% if f.exposure is not none %}{{ f.exposure|round(1) }} s{% endif %}</td>
+  <td>{{ f.prog_id }}</td>
+  <td>{% if f.status %}<span class="{{ 'ok' if f.status == 'ok' else 'bad' }}">{{ f.status }}</span>{% if f.message %}: {{ f.message }}{% endif %}{% else %}{{ 'not reduced yet' if f.public else 'not public until ' + f.release_date[:10] }}{% endif %}</td>
+</tr>
+{% endfor %}
+</table></div>
+</details>
+<p class="note">Programmes: {% for p in programmes %}{{ p.prog_id }} ({{ p.title|capitalize }}; {{ p.pi_coi }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
+</main>
+{% endblock %}

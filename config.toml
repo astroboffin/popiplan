@@ -1,0 +1,61 @@
+# forspn configuration. Relative paths are taken from the directory of this file.
+
+[paths]
+data = "data"            # raw files, calibrations, products, database
+site = "site"            # generated web site
+pipeline = "sw/fors"     # prefix given to install/install_fors_kit.sh
+
+[scope]
+instruments = ["FORS1", "FORS2"]
+# Modes to select from the archive. Reduction exists for IMG and LSS only;
+# frames of MOS, MXU and PMOS are catalogued and downloaded but not reduced.
+modes = ["IMG", "LSS"]
+# Programmes of the POPIPlaN survey: every science frame is taken.
+popiplan = ["088.D-0514(A)", "089.D-0357(A)", "090.D-0449(A)"]
+# How a frame may be tied to a planetary nebula (see README, "Selection"):
+#   popiplan       frame of a POPIPlaN programme
+#   named          a name of a PN within 8' is in OBJECT, TARGET or the OB name
+#   pn_programme   a PN within 4' and the programme title mentions planetary nebulae
+#   position_only  a PN within 4', nothing else (mostly unrelated science)
+#   crowded        more than 3 PNe within 4' (galaxy fields)
+classes = ["popiplan", "named", "pn_programme"]
+# Objects that SIMBAD does not type as PN or PN? but that should be treated as one,
+# by an identifier as SIMBAD writes it. Needs "forspn catalogues" and "forspn match".
+# extra_objects = ["V* V4334 Sgr", "V* V605 Aql"]
+# Frames whose release date is in the future are skipped, except those of the
+# programmes listed here. The tools use no login: download these frames with your
+# own, put them where "forspn status" says and run "forspn download".
+own_programmes = []
+
+# PNe to work on when a command gets no --pn and no --all. Any SIMBAD name or
+# PN G number. Empty list: everything in scope.
+targets = [
+    "IRAS 06518-1041",   # PM 1-23, PN G222.8-04.2: five filters, six grisms
+    "PN G283.7-05.1",
+    "MPA J1508-6455",    # PN G316.7-05.8: both detector pairs
+    "PN G325.7+02.2",
+    "PHR J1040-5417",    # PN G284.5+03.8: six filters, 166" across
+    "PN G033.8+01.5",
+    "BMP J0715-2805",    # PN G240.6-07.7
+    "ESO 330-9",         # PN G337.0+08.4: FORS1 long-slit spectra
+    "NGC 3132",          # FORS1 imaging, engineering time
+    "NGC 6302",          # FORS2 imaging outside POPIPlaN, no [O III] frames
+]
+
+[archive]
+tap = "https://archive.eso.org/tap_obs/sync"
+datalink = "https://archive.eso.org/datalink/links"
+parallel = 4             # simultaneous requests and downloads
+
+[catalogues]
+simbad_tap = "https://simbad.harvard.edu/simbad/sim-tap/sync"
+vizier = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv"
+gaia_tap = "https://gea.esac.esa.int/tap-server/tap/sync"
+
+[reduce]
+jobs = 8                 # recipes run in parallel
+batch = 10               # PNe reduced together; their intermediate files exist at the same time
+# Pipeline products that the site does not offer (master calibrations, per-chip
+# images, unrectified spectra) take about 5 GB per PN. They are deleted after each
+# batch unless this is true.
+keep_intermediate = false

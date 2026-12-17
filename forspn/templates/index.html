@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}FORS images and spectra of planetary nebulae{% endblock %}
+{% block body %}
+<header>
+<h1>FORS images and spectra of planetary nebulae</h1>
+<p class="lead">{{ pns|length }} planetary nebulae with reduced VLT/FORS data from the ESO archive:
+{{ n_images }} stacked images and {{ n_spectra }} long-slit spectra. POPIPlaN survey targets are marked.</p>
+<p class="note">The database holds {{ n_selected }} nebulae with archive frames in scope;
+{{ n_selected - pns|length }} have no reduced data yet.</p>
+</header>
+<main>
+<div class="controls">
+  <input id="search" type="search" placeholder="Name or PN G number" aria-label="Search by name">
+  <select id="kind" aria-label="Kind of data">
+    <option value="all">All data</option>
+    <option value="images">With images</option>
+    <option value="spectra">With spectra</option>
+    <option value="popiplan">POPIPlaN targets</option>
+  </select>
+  <select id="order" aria-label="Order">
+    <option value="name">Sort by name</option>
+    <option value="ra">Sort by right ascension</option>
+    <option value="size">Sort by size</option>
+    <option value="nspectra">Sort by number of spectra</option>
+    <option value="first">Sort by first observation, oldest first</option>
+    <option value="last">Sort by last observation, newest first</option>
+  </select>
+  <span id="count" class="note"></span>
+</div>
+<div class="listhead"><span>Name</span><span>PN G number, position, dates</span><span>Size, status</span><span>Images and spectra</span></div>
+<div class="grid">
+{% for pn in pns %}
+<a class="card" href="pn/{{ pn.slug }}.html" data-name="{{ pn.name }}" data-text="{{ pn.search }}"
+   data-images="{{ 1 if pn.filters else 0 }}" data-spectra="{{ 1 if pn.n_spectra else 0 }}"
+   data-popiplan="{{ pn.in_popiplan }}" data-ra="{{ pn.ra }}" data-size="{{ pn.diameter or 0 }}"
+   data-nspectra="{{ pn.n_spectra }}" data-first="{{ pn.first }}" data-last="{{ pn.last }}">
+  {% if pn.thumb %}<span class="mini"><img src="products/{{ pn.thumb }}" alt="Colour image of {{ pn.name }}" loading="lazy"><img class="big" src="products/{{ pn.thumb }}" alt="" loading="lazy"></span>
+  {% else %}<span class="mini" title="no image, spectra only"></span>{% endif %}
+  <div class="body">
+    <div class="name">{{ pn.name }}</div>
+    <div class="sub where">PN {{ pn.png }} · {{ pn.ra_text }} {{ pn.dec_text }}</div>
+    <div class="sub size">{% if pn.diameter %}{{ pn.diameter|round|int }}″ across{% else %}size not catalogued{% endif %}{% if pn.status %} · {{ pn.status }}{% endif %}</div>
+    <div class="sub when">{% if pn.first %}observed {{ pn.first }}{% if pn.last != pn.first %} to {{ pn.last }}{% endif %}{% endif %}</div>
+    <div class="tags">
+      {% for f in pn.filters %}<span class="tag">{{ f }}</span>{% endfor %}
+      {% if pn.n_spectra %}<span class="tag">{{ pn.n_spectra }} spectra</span>{% endif %}
+      {% if pn.in_popiplan %}<span class="tag">POPIPlaN</span>{% endif %}
+    </div>
+  </div>
+</a>
+{% endfor %}
+</div>
+</main>
+<script src="static/index.js"></script>
+{% endblock %}

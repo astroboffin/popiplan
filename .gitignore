@@ -1,0 +1,7 @@
+.venv/
+sw/
+data/
+site/
+__pycache__/
+*.egg-info/
+dist/

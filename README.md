@@ -1,0 +1,222 @@
+# forspn: FORS archive data of planetary nebulae
+
+Tools that take the FORS1 and FORS2 data of planetary nebulae (PNe) in the ESO archive
+from a list of raw frames to a web site: select, download, reduce, catalogue, publish.
+The POPIPlaN survey (programmes 088.D-0514, 089.D-0357, 090.D-0449) is the core of it.
+
+State of 2026-12-16: written and run on ten test PNe on one Ubuntu 22.04 machine. The
+full run over all PNe has not been made. See "What was tested" and "Known limits".
+
+## Install
+
+**Pipeline.** `install/install_fors_kit.sh` downloads the FORS kit 5.8.7-6 from
+`ftp.eso.org` and builds CPL, EsoRex and the recipes into `sw/fors` (about 20 minutes,
+4 GB with the sources, no root). It needs a C, C++ and Fortran compiler; the script
+names the Ubuntu packages. Nothing is written outside this directory, also not
+`~/.esorex`.
+
+**Python.** Python 3.11 or later:
+
+    uv venv --python 3.12 .venv        # or: python3.12 -m venv .venv
+    uv pip install --python .venv/bin/python -e .
+
+`gzip` must be on the path: the archive delivers raw frames compressed with `compress`.
+
+## Run
+
+All commands are run in this directory and read `config.toml`.
+
+    .venv/bin/forspn frames        # all FORS science frames of the configured modes (4 queries, 90 MB)
+    .venv/bin/forspn catalogues    # SIMBAD PNe, MASH, Gaia central stars
+    .venv/bin/forspn match         # which frame belongs to which PN: fills the database
+    .venv/bin/forspn assoc         # calibrations each frame needs (archive service calSelector)
+    .venv/bin/forspn status        # what would be downloaded, what is incomplete
+    .venv/bin/forspn download
+    .venv/bin/forspn images        # reduce, astrometry, stacks, colour images
+    .venv/bin/forspn spectra       # reduce long-slit frames, quick-look plots
+    .venv/bin/forspn phase3        # links to the spectra ESO has reduced itself
+    .venv/bin/forspn site          # write site/
+    python3 -m http.server --directory site 8000
+
+Which PNe a command works on:
+
+- no option: the list `targets` in `config.toml` (now the ten test PNe); an empty list means all;
+- `--pn NAME` (repeatable): these PNe, by any SIMBAD name or PN G number;
+- `--all`: every PN in scope.
+
+Every step can be repeated. It skips what is done: association and download by file,
+spectra by frame, imaging by PN. `--retry` reduces again, including what failed.
+
+For the full run: empty `targets` (or use `--all`), then `assoc`, `status`, `download`,
+`images`, `spectra`, `phase3`, `site`.
+
+## Selection
+
+`dbo.raw` gives the telescope pointing, not the target. A frame is tied to a PN in the
+first of these ways that applies (`match.py`):
+
+| Class | Rule | In scope by default |
+|---|---|---|
+| `popiplan` | frame of a POPIPlaN programme; the PN is found by the target name (PN G number), else within 2' | yes |
+| `named` | a SIMBAD identifier of a PN within 8' occurs in OBJECT, TARGET or the OB name | yes |
+| `crowded` | more than 3 PNe within 4' (galaxy fields) | no |
+| `pn_programme` | a PN within 4' and the programme title mentions planetary nebulae | yes |
+| `position_only` | a PN within 4' | no |
+
+"PN" means SIMBAD type `PN` or `PN?`. A PN that SIMBAD types otherwise is missed unless
+it is listed under `extra_objects` in `config.toml`.
+
+**Frames that are not yet public.** Frames with a release date in the future are
+recorded but not used, unless their programme is listed under `own_programmes` in
+`config.toml`. The tools use no login. `forspn status` lists where each of those files
+belongs under `data/raw`: download them from the archive with your own login, put them
+there and run `forspn download`, which takes them over and fetches their calibrations
+(the archive gives the calibration list and the calibrations without a login). After
+its release date a frame is used like any other once `forspn match` has been run again.
+
+With the default scope (imaging and long-slit, both instruments) the selection of
+2026-12-16 is 9,114 frames of 792 PNe, of which 4,572 frames of 551 PNe are POPIPlaN.
+
+## Reduction
+
+**Calibrations.** For each science frame the archive's calSelector service returns the
+raw calibrations and static tables, as a tree that says which bias belongs to which flat.
+The tools follow that tree. They do not search for calibrations themselves: where the
+archive associates none, the frame is skipped and the reason recorded.
+
+**Imaging** (`images.py`, `astrometry.py`, `stack.py`, `colour.py`):
+
+1. Pipeline: `fors_bias`, `fors_img_sky_flat`, `fors_img_basic_science` per chip, then
+   `fors_img_wcs` without a catalogue for the source list and the image quality.
+2. Astrometry per chip against Gaia DR3 from the ESA archive, moved to the epoch of the
+   exposure: offset by voting, then a polynomial fit (third order from 60 stars on).
+3. Stack per filter on a north-up grid centred on the PN, the same grid for all filters
+   of a PN. The two chips are brought to one scale with the ratio of their sky-flat
+   levels. A constant sky per exposure is removed. Units are electrons per second.
+   Cosmic rays: comparison between exposures, or L.A.Cosmic where a filter has one exposure.
+4. Colour image: H-alpha red, [O III] green and blue; otherwise filters by wavelength.
+
+The pipeline's own `fors_img_wcs` astrometry and `fors_img_stack` are not used:
+`fors_img_wcs` fetches Gaia from the CDS, which answered "page unavailable" on
+2026-12-16, and it subtracts a background mesh of 16" that would remove the nebulae.
+
+**Long-slit spectra** (`spectra.py`, `quicklook.py`), with the recipes and parameters of
+the workflow ESO ships with the pipeline (`fors_spec_wkf.py`): `fors_bias`, `fors_calib`,
+`fors_science` on the standard star for the response, `fors_science` on the science frame
+with global sky subtraction. Each chip is reduced on its own.
+
+**Products** (`data/products/<pn>/`):
+
+| File | Content |
+|---|---|
+| `<pn>_<instrument>_<filter>.fits.fz` | stack (extension `SCI`) and exposure-time map (`EXPTIME`), Rice-compressed |
+| `<pn>_colour.jpg`, `_thumb.jpg`, `_field.jpg`, `<...>_<filter>.jpg` | previews |
+| `spectra/<pn>_<frame>_2d.fits.fz` | rectified, wavelength-calibrated 2D spectrum with errors, sky not subtracted |
+| `spectra/..._2d_skysub.fits.fz`, `..._2d_flux.fits.fz` | the same, sky-subtracted, and flux-calibrated |
+| `spectra/..._1d.fits`, `..._1d_flux.fits` | spectra of the objects the pipeline extracted |
+| `spectra/<pn>_<frame>.png` | quick-look plot |
+
+`.fits.fz` files open in DS9 and astropy; `sw/fors/bin/funpack` unpacks them. The
+compression of the images is lossy at 1/16 of the noise.
+
+Intermediate pipeline products take about 5 GB per PN. They are deleted after each batch
+of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
+`data/reduced/<recipe>/<hash>/`.
+
+## Database
+
+`data/forspn.sqlite`:
+
+| Table | Content |
+|---|---|
+| `pn`, `pn_ident` | one row per PN: position, SIMBAD, MASH and Gaia data; all names |
+| `frame` | selected raw science frames, one per chip, with class and PN |
+| `programme` | titles and investigators |
+| `assoc`, `assoc_file` | calibration tree of each frame, completeness |
+| `file` | every file to download and its state |
+| `job` | every recipe run and its outcome |
+| `frame_status` | outcome of `images` and `spectra` for each frame, with the reason for a failure |
+| `product` | what the site links to |
+
+`forspn status` prints a summary of these; `--all` gives it for the whole selection.
+
+## Web site
+
+`forspn site` writes static HTML into `site/`: an index with a colour thumbnail per PN
+(search, filter, sort) and one page per PN with the catalogue data, the images, the
+spectra with their plots, and the list of raw frames with the outcome for each.
+`site/products` is a link to `data/products`. To publish, copy with the link followed
+(`rsync -aL site/ host:path/`).
+
+## What was tested
+
+Ten PNe, chosen to cover both detector pairs, twelve filters, seven grisms, FORS1 and
+FORS2, and POPIPlaN and other programmes: 324 chip frames, 3,339 files, 8.2 GB.
+
+Run of 2026-12-16, from scratch, 8 recipes in parallel on a 24-core machine:
+
+| Step | Result |
+|---|---|
+| `assoc` | 324 frames in about 4 minutes; 318 complete, 6 without a sky flat |
+| `download` | 3,339 files, 8.2 GB, about 5 minutes |
+| `images` | 4.4 minutes; 142 of 174 chip images reduced; 36 stacks and 9 colour images |
+| `spectra` | 6.5 minutes; 150 of 150 chip frames reduced and flux-calibrated, 4 of them FORS1 |
+| `phase3` | 178 spectra reduced by ESO belong to these frames |
+| `site` | 9 PNe; 1.7 GB of products |
+
+Checks made:
+
+- **Astrometry.** All 142 chip images were tied to Gaia, with an rms of 0.01" to 0.07".
+  Independently of the fit, centroids of Gaia stars (G = 15 to 18.5) measured in the 36
+  finished stacks lie within 0.022" of their catalogue positions (median per stack), with a
+  scatter of 0.01" to 0.05" per axis.
+- **Chip scale.** In 14 of 17 sampled exposures the ratio of the sky levels of the two
+  chips equals the ratio of their flat levels to within 2 %. The other three are fields
+  with a nebula at the chip gap (NGC 6302, PM 1-23).
+- **Images.** The nine colour images, three site pages and one quick-look plot were looked at.
+- **Arc fits.** The rms of the pipeline's arc fit is 0.07 to 0.85 A for 145 frames. For five
+  frames it is 2.1 to 2.7 A: all GRIS_1400V on the lower MIT chip in 2023. The site marks them.
+
+Not checked: the flux calibration, the wavelength scale against sky lines or published
+velocities, the quality of the extracted 1D spectra.
+
+Failures: all 32 chip images of NGC 3132 (FORS1, engineering time, March 2007). The 142
+chip images of the nine other PNe were all reduced.
+
+- 13: the archive associates bias frames of the other chip only;
+- 13: `fors_img_basic_science` stops, flat field and science frame differ in size;
+- 6: the archive associates no sky flat.
+
+So no FORS1 image has been reduced by these tools.
+
+**Dry run over the whole selection** (`forspn assoc --all`, 2026-12-16, 23 minutes):
+9,108 public frames; association complete for 8,962, incomplete for 141 (69 imaging
+frames, 72 long-slit frames of 2017 to 2019), no answer for 5.
+The full run needs 39,209 files, 109 GB compressed: 24 GB science frames and 85 GB
+calibrations. Extrapolated from the test, not measured: about 40 GB of products and
+about 5 hours of reduction.
+
+## Known limits
+
+- **Only imaging and long-slit are reduced.** Frames of MOS, MXU and PMOS are selected
+  and downloaded when their mode is added to `modes`, and no more.
+- **Images are not flux-calibrated.** POPIPlaN was observed in twilight and through cloud.
+- **Sky subtraction.** The sky removed from an image is one number per exposure, a low
+  percentile over the field. A nebula that fills the field biases it. In the spectra, the
+  pipeline's global sky model takes nebular lines that fill the slit with it: use the 2D
+  file without sky subtraction for those.
+- **Flux calibration of spectra** uses the standard star the archive associates, taken on
+  the upper chip; the lower chip gets the same response. Slit losses and clouds are not
+  corrected.
+- **Faint horizontal lines** in some images come from the raw frames (rows offset by a
+  saturated star). They are not removed.
+- **Cosmic rays** survive where only one of several exposures covers a pixel, and in all
+  2D spectra (the pipeline does not clean long-slit frames).
+- **Star cores** can lose flux in a stack of two exposures with very different seeing:
+  the rejection tolerates a factor of two between them.
+- **Frames not yet public** are used only for the programmes under `own_programmes`,
+  from files downloaded by hand. This was tried with stand-in files, not with a real frame.
+- **Platform.** Run on Ubuntu 22.04 only. The code avoids Linux-only calls, but macOS is untested.
+- **Network.** `archive.eso.org`, `dataportal.eso.org` (frames), `ftp.eso.org` (kit),
+  `simbad.harvard.edu` and `vizier.cfa.harvard.edu` (mirrors; the CDS itself was down),
+  `gea.esac.esa.int` (Gaia). The addresses are in `config.toml`.
