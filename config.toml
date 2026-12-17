@@ -48,8 +48,19 @@ datalink = "https://archive.eso.org/datalink/links"
 parallel = 4             # simultaneous requests and downloads
 
 [catalogues]
-simbad_tap = "https://simbad.harvard.edu/simbad/sim-tap/sync"
-vizier = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv"
+# SIMBAD and VizieR: the CDS and its mirrors, asked in this order until one answers.
+simbad_tap = [
+    "https://simbad.cds.unistra.fr/simbad/sim-tap/sync",
+    "https://simbad.harvard.edu/simbad/sim-tap/sync",
+    "https://simbad.idia.ac.za/simbad/sim-tap/sync",
+]
+vizier = [
+    "https://vizier.cds.unistra.fr/viz-bin/asu-tsv",
+    "https://vizier.idia.ac.za/viz-bin/asu-tsv",
+    "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv",
+    "https://vizier.nao.ac.jp/viz-bin/asu-tsv",
+    "http://vizier.china-vo.org/viz-bin/asu-tsv",
+]
 gaia_tap = "https://gea.esac.esa.int/tap-server/tap/sync"
 
 [reduce]

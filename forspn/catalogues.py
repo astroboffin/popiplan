@@ -3,7 +3,7 @@ import time
 import urllib.parse
 
 from .archive import write_csv
-from .net import HttpError, fetch, tap_query
+from .net import TAP_TIMEOUT, HttpError, fetch, reachable, tap_async, tap_params, tap_rows
 
 SIMBAD_COLUMNS = "main_id, ra, dec, otype, galdim_majaxis, galdim_minaxis, sp_type, rvz_radvel"
 RA_STRIP = 15  # degrees
@@ -14,6 +14,47 @@ VIZIER_TABLES = {
     "mash2": "V/127A/mash2",
     "chornay2021": "J/A+A/656/A110/tablea1",
 }
+
+
+class Sites:
+    """The sites of one service, the CDS and its mirrors, asked in turn until one answers."""
+
+    def __init__(self, service, urls):
+        self.service = service
+        self.urls = list(urls)
+
+    def ask(self, question):
+        """question(url) of the first site that answers. That site is asked first from then on."""
+        problems = []
+        for url in list(self.urls):
+            host = urllib.parse.urlsplit(url).hostname
+            if not reachable(url):
+                problems.append(f"{host}: no connection")
+                continue
+            try:
+                answer = question(url)
+            except HttpError as exc:
+                # the text of the error ends with the address, which is long for a query
+                problems.append(f"{host}: {str(exc).split(' for http')[0][:120]}")
+                continue
+            self.urls.remove(url)
+            self.urls.insert(0, url)
+            return answer
+        raise HttpError(f"{self.service}: no site answered ({'; '.join(problems)})")
+
+
+def simbad_rows(url, adql, busy):
+    """Rows of a SIMBAD TAP query at one site; busy holds the sites that refused a synchronous query."""
+    if url not in busy:
+        try:
+            return tap_rows(fetch(url, tap_params(adql), TAP_TIMEOUT, tries=3), url)
+        except HttpError as exc:
+            # HttpError carries the status only in its text. With 503 SIMBAD says "TAP service
+            # too busy" and asks for an asynchronous query, which it queues.
+            if "HTTP 503" not in str(exc):
+                raise
+            busy.add(url)
+    return tap_async(url, adql)
 
 
 def vizier_table(endpoint, source):
@@ -35,14 +76,31 @@ def vizier_table(endpoint, source):
 
 def identifiers(simbad, where):
     """(main_id, identifier) rows of the SIMBAD objects that satisfy the condition."""
-    rows = tap_query(simbad, f"SELECT b.main_id, ids.ids FROM basic AS b JOIN ids ON ids.oidref = b.oid WHERE {where}")
+    rows = simbad(f"SELECT b.main_id, ids.ids FROM basic AS b JOIN ids ON ids.oidref = b.oid WHERE {where}")
     return [{"main_id": r["main_id"], "id": i} for r in rows for i in r["ids"].split("|")]
 
 
 def fetch_catalogues(cfg):
+    try:
+        fetch_tables(cfg)
+    except HttpError as exc:
+        # every table is written only after it has arrived complete, so the earlier ones are intact
+        names = ["simbad_pn", "simbad_pn_ident", *VIZIER_TABLES]
+        kept = all((cfg.cache / f"{name}.csv").exists() for name in names)
+        raise SystemExit(f"catalogues: {exc}\n" + (
+            f"The tables fetched earlier stay in {cfg.cache}; the other steps use them."
+            if kept else "Run this step again later: 'forspn match' needs these tables.")) from None
+
+
+def fetch_tables(cfg):
     cat = cfg.catalogues
-    simbad = cat["simbad_tap"]
-    rows = tap_query(simbad, f"SELECT {SIMBAD_COLUMNS} FROM basic WHERE otype IN ('PN', 'PN?')")
+    sites = Sites("SIMBAD", cat["simbad_tap"])
+    busy = set()
+
+    def simbad(adql):
+        return sites.ask(lambda url: simbad_rows(url, adql, busy))
+
+    rows = simbad(f"SELECT {SIMBAD_COLUMNS} FROM basic WHERE otype IN ('PN', 'PN?')")
     # The table "ids" holds all identifiers of an object in one row, separated by "|".
     # Joining "ident" instead (one row per identifier) runs into the gateway timeout
     # of the service; strips of right ascension keep each answer small as well.
@@ -52,9 +110,9 @@ def fetch_catalogues(cfg):
     extra = cfg.scope.get("extra_objects", [])
     if extra:
         names = ",".join("'" + n.replace("'", "''") + "'" for n in extra)
-        found = tap_query(simbad, (
+        found = simbad(
             f"SELECT DISTINCT b.main_id, b.ra, b.dec, b.otype, b.galdim_majaxis, b.galdim_minaxis, "
-            f"b.sp_type, b.rvz_radvel FROM basic AS b JOIN ident AS i ON i.oidref = b.oid WHERE i.id IN ({names})"))
+            f"b.sp_type, b.rvz_radvel FROM basic AS b JOIN ident AS i ON i.oidref = b.oid WHERE i.id IN ({names})")
         known = {r["main_id"] for r in rows}
         new = [r for r in found if r["main_id"] not in known]
         if new:
@@ -64,8 +122,10 @@ def fetch_catalogues(cfg):
         print(f"extra objects: {len(found)} of {len(extra)} found in SIMBAD")
     write_csv(cfg.cache / "simbad_pn.csv", rows)
     write_csv(cfg.cache / "simbad_pn_ident.csv", ident)
-    print(f"SIMBAD: {len(rows)} objects, {len(ident)} identifiers")
+    print(f"SIMBAD: {len(rows)} objects, {len(ident)} identifiers from {urllib.parse.urlsplit(sites.urls[0]).hostname}"
+          + (" (asynchronous queries, the site was busy)" if sites.urls[0] in busy else ""))
+    vizier = Sites("VizieR", cat["vizier"])
     for name, source in VIZIER_TABLES.items():
-        table = vizier_table(cat["vizier"], source)
+        table = vizier.ask(lambda url: vizier_table(url, source))
         write_csv(cfg.cache / f"{name}.csv", table)
-        print(f"{source}: {len(table)} rows")
+        print(f"{source}: {len(table)} rows from {urllib.parse.urlsplit(vizier.urls[0]).hostname}")

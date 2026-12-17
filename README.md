@@ -218,5 +218,9 @@ about 5 hours of reduction.
   from files downloaded by hand. This was tried with stand-in files, not with a real frame.
 - **Platform.** Run on Ubuntu 22.04 only. The code avoids Linux-only calls, but macOS is untested.
 - **Network.** `archive.eso.org`, `dataportal.eso.org` (frames), `ftp.eso.org` (kit),
-  `simbad.harvard.edu` and `vizier.cfa.harvard.edu` (mirrors; the CDS itself was down),
-  `gea.esac.esa.int` (Gaia). The addresses are in `config.toml`.
+  `gea.esac.esa.int` (Gaia), and SIMBAD and VizieR for the catalogues. For these two
+  `config.toml` lists the CDS and its mirrors, and `forspn catalogues` asks them in turn
+  until one answers; a SIMBAD site that is too busy gets its queries as asynchronous jobs.
+  On 2026-12-17 the CDS was down for the second day: SIMBAD came from `simbad.harvard.edu`,
+  VizieR from `vizier.idia.ac.za`. If no site answers, the tables fetched earlier are kept.
+  The addresses are in `config.toml`.
