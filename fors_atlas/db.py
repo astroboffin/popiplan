@@ -20,6 +20,11 @@ CREATE TABLE IF NOT EXISTS pn(
     in_popiplan INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS pn_ident(
     pn_id INTEGER REFERENCES pn, ident TEXT, PRIMARY KEY(pn_id, ident));
+-- entries of the list of binary central stars that belong to a PN; certain = 0 for candidates
+CREATE TABLE IF NOT EXISTS pn_binary(
+    pn_id INTEGER REFERENCES pn, name TEXT, kind TEXT, certain INTEGER, flag TEXT, period TEXT,
+    phot_type TEXT, spectroscopy TEXT, note TEXT, refs TEXT, updated TEXT, sep_arcsec REAL);
+CREATE INDEX IF NOT EXISTS pn_binary_pn ON pn_binary(pn_id);
 
 -- selected raw science frames (one file per chip)
 CREATE TABLE IF NOT EXISTS frame(

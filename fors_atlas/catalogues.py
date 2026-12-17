@@ -1,7 +1,9 @@
 """Catalogues of planetary nebulae: SIMBAD, MASH and the Gaia central stars of Chornay & Walton (2021)."""
+import re
 import time
 import urllib.parse
 
+from . import binaries
 from .archive import write_csv
 from .net import TAP_TIMEOUT, HttpError, fetch, reachable, tap_async, tap_params, tap_rows
 
@@ -49,9 +51,11 @@ def simbad_rows(url, adql, busy):
         try:
             return tap_rows(fetch(url, tap_params(adql), TAP_TIMEOUT, tries=3), url)
         except HttpError as exc:
-            # HttpError carries the status only in its text. With 503 SIMBAD says "TAP service
-            # too busy" and asks for an asynchronous query, which it queues.
-            if "HTTP 503" not in str(exc):
+            # HttpError carries the status only in its text. After a server error (503 with
+            # "TAP service too busy", 504 from its gateway) the query goes in again as an
+            # asynchronous job, which SIMBAD queues. Other errors are final for this site,
+            # like the 404 of a site that is down.
+            if not re.search(r"HTTP 5\d\d", str(exc)):
                 raise
             busy.add(url)
     return tap_async(url, adql)
@@ -60,15 +64,20 @@ def simbad_rows(url, adql, busy):
 def vizier_table(endpoint, source):
     """Return all rows of a VizieR table through the ASU interface (tab-separated)."""
     url = f"{endpoint}?-source={urllib.parse.quote(source)}&-out.all&-out.max=unlimited"
-    # a busy server sometimes answers with the comment header alone
-    for attempt in range(4):
+    # A busy server sometimes answers with the comment header alone or with part of the
+    # table, and nothing in the answer says so. An answer therefore counts only when the
+    # next one has the same number of lines.
+    counts = []
+    for attempt in range(6):
         lines = [ln for ln in fetch(url, {}, 300, tries=5).decode("utf-8", "replace").splitlines()
                  if ln and not ln.startswith("#")]
-        if len(lines) > 3:
+        counts.append(len(lines))
+        if len(lines) > 3 and counts[-2:-1] == [len(lines)]:
             break
-        time.sleep(20)
+        if len(lines) <= 3:
+            time.sleep(20)
     else:
-        raise HttpError(f"no table in the answer of {url}")
+        raise HttpError(f"answers of {counts} lines, no two alike in a row, for {url}")
     # header, units, dashes, then the data
     names = lines[0].split("\t")
     return [dict(zip(names, (cell.strip() for cell in ln.split("\t")))) for ln in lines[3:]]
@@ -81,18 +90,23 @@ def identifiers(simbad, where):
 
 
 def fetch_catalogues(cfg):
-    try:
-        fetch_tables(cfg)
-    except HttpError as exc:
+    # Each source on its own: one that is down must not keep the others from being updated.
+    problems = []
+    for source in (fetch_simbad, fetch_vizier, binaries.fetch_list):
+        try:
+            source(cfg)
+        except HttpError as exc:
+            problems.append(f"catalogues: {exc}")
+    if problems:
         # every table is written only after it has arrived complete, so the earlier ones are intact
-        names = ["simbad_pn", "simbad_pn_ident", *VIZIER_TABLES]
+        names = ["simbad_pn", "simbad_pn_ident", *VIZIER_TABLES, "bcspn"]
         kept = all((cfg.cache / f"{name}.csv").exists() for name in names)
-        raise SystemExit(f"catalogues: {exc}\n" + (
+        raise SystemExit("\n".join(problems) + "\n" + (
             f"The tables fetched earlier stay in {cfg.cache}; the other steps use them."
-            if kept else "Run this step again later: 'fors-atlas match' needs these tables.")) from None
+            if kept else "Run this step again later: 'fors-atlas match' needs these tables."))
 
 
-def fetch_tables(cfg):
+def fetch_simbad(cfg):
     cat = cfg.catalogues
     sites = Sites("SIMBAD", cat["simbad_tap"])
     busy = set()
@@ -124,7 +138,10 @@ def fetch_tables(cfg):
     write_csv(cfg.cache / "simbad_pn_ident.csv", ident)
     print(f"SIMBAD: {len(rows)} objects, {len(ident)} identifiers from {urllib.parse.urlsplit(sites.urls[0]).hostname}"
           + (" (asynchronous queries, the site was busy)" if sites.urls[0] in busy else ""))
-    vizier = Sites("VizieR", cat["vizier"])
+
+
+def fetch_vizier(cfg):
+    vizier = Sites("VizieR", cfg.catalogues["vizier"])
     for name, source in VIZIER_TABLES.items():
         table = vizier.ask(lambda url: vizier_table(url, source))
         write_csv(cfg.cache / f"{name}.csv", table)

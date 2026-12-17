@@ -23,6 +23,7 @@ from .db import connect
 
 NAME_R, POS_R, CROWD = 8.0, 4.0, 3  # arcmin, arcmin, objects
 POPIPLAN_R = 2.0  # arcmin: a POPIPlaN pointing is on its target
+BINARY_R = 10.0  # arcsec: a binary central star without a matching name belongs to the PN this close
 PNG_RE = re.compile(r"G\s?(\d{3}\.\d)\s?([+-])\s?(\d{2}\.\d)")
 TITLE_RE = re.compile(r"PLANETARY|\bPNE?\b", re.I)
 
@@ -155,6 +156,55 @@ def nearest(rows, ra_key, dec_key, coord, limit_arcsec):
     return pos[k][0] if sep[k] <= limit_arcsec else None
 
 
+def assign_binaries(cfg, con):
+    """Fill pn_binary with the entries of the list of binary central stars that belong to a PN.
+
+    An entry belongs to a PN that carries its name, or to the PN within BINARY_R of it.
+    The name comes first: the list gives the position of the star, which in a large
+    nebula can lie well away from the catalogued position of the nebula.
+    """
+    con.execute("DELETE FROM pn_binary")
+    path = cfg.cache / "bcspn.csv"
+    if not path.exists():
+        print("binary central stars: no list yet, 'fors-atlas catalogues' fetches it")
+        return
+    pns = con.execute("SELECT pn_id, name, png, ra, dec, gaia_ra, gaia_dec FROM pn").fetchall()
+    if not pns:
+        return
+    by_name = {}
+    for p in pns:
+        by_name[norm_ident(p["name"])] = by_name[norm(p["png"])] = p["pn_id"]
+    for r in con.execute("SELECT pn_id, ident FROM pn_ident"):
+        by_name.setdefault(norm_ident(r["ident"]), r["pn_id"])
+    place = {p["pn_id"]: SkyCoord(p["ra"] * u.deg, p["dec"] * u.deg) for p in pns}
+    # the catalogued position and, where known, the Gaia central star
+    spots = [(p["pn_id"], p["ra"], p["dec"]) for p in pns]
+    spots += [(p["pn_id"], p["gaia_ra"], p["gaia_dec"]) for p in pns if p["gaia_ra"] is not None]
+    sky = SkyCoord([s[1] for s in spots] * u.deg, [s[2] for s in spots] * u.deg)
+    n = 0
+    for e in read_csv(path):
+        star = SkyCoord(float(e["ra"]) * u.deg, float(e["dec"]) * u.deg)
+        # "BE UMa / LTNF 1" gives two names; SIMBAD writes Abell nebulae as A66
+        names = [re.sub(r"^Abell\s*", "A66 ", part.strip()) for part in e["name"].split("/")]
+        keys = [norm_ident(name) for name in names] + [norm(png_of(name)) for name in names if png_of(name)]
+        pn_id = next((by_name[k] for k in keys if k in by_name), None)
+        if pn_id is not None and star.separation(place[pn_id]).arcmin > NAME_R:
+            pn_id = None  # the same name far away is another object
+        if pn_id is None:
+            sep = star.separation(sky).arcsec
+            nearest = int(np.argmin(sep))
+            if sep[nearest] > BINARY_R:
+                continue
+            pn_id = spots[nearest][0]
+        con.execute(
+            "INSERT INTO pn_binary VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (pn_id, e["name"], e["kind"], int(e["certain"]), e["flag"], e["period"], e["phot_type"],
+             e["spectroscopy"], e["note"], e["refs"], e["updated"], float(star.separation(place[pn_id]).arcsec)))
+        n += 1
+    n_pn = con.execute("SELECT count(DISTINCT pn_id) FROM pn_binary").fetchone()[0]
+    print(f"binary central stars: {n} entries of the list belong to {n_pn} PNe")
+
+
 def run(cfg):
     frames = load_frames(cfg)
     programmes = read_csv(cfg.cache / "programmes.csv")
@@ -278,6 +328,7 @@ def run(cfg):
                 "AND pn_id NOT IN (SELECT pn_id FROM product)")
     con.execute("DELETE FROM pn WHERE pn_id NOT IN (SELECT pn_id FROM frame) "
                 "AND pn_id NOT IN (SELECT pn_id FROM product)")
+    assign_binaries(cfg, con)
     con.commit()
     n_pn = con.execute("SELECT count(*) FROM pn").fetchone()[0]
     n_priv = con.execute("SELECT count(*) FROM frame WHERE public=0").fetchone()[0]

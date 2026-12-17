@@ -13,6 +13,7 @@ from astropy.coordinates import SkyCoord
 from jinja2 import Environment, PackageLoader, select_autoescape
 
 from .colour import diameter
+from .match import norm_ident
 
 ARC_POOR = 1.5   # an arc fit with an rms above this many pixels is marked on the page
 MASH_STATUS = {"T": "true PN (MASH)", "L": "likely PN (MASH)", "P": "possible PN (MASH)"}
@@ -86,6 +87,47 @@ def facts_of(pn, idents):
     return rows
 
 
+# the codes of the list of binary central stars, as its key explains them
+BINARY_CODES = {
+    "Irr": "irradiation effect", "Ecl": "eclipsing", "Ell": "ellipsoidal modulation", "DB": "Doppler beaming",
+    "SB1": "single-lined spectroscopic binary", "SB2": "double-lined spectroscopic binary", "C": "composite spectrum",
+}
+BINARY_FLAGS = {"*": "variability not conclusively due to a binary",
+                "**": "published as a binary, since listed as uncertain"}
+
+
+def spelled_out(codes):
+    """'Ecl?, Irr' as 'eclipsing?, irradiation effect'; a code the key does not explain stays as it is."""
+    words = []
+    for code in codes.split(","):
+        code = code.strip()
+        doubt = "?" if code.endswith("?") else ""
+        words.append(BINARY_CODES.get(code.rstrip("?"), code.rstrip("?")) + doubt)
+    return ", ".join(words)
+
+
+def binary_facts(pn, binaries):
+    """One line of the facts table for each entry of the list of binary central stars."""
+    rows = []
+    for b in binaries:
+        parts = [b["kind"]]
+        if b["period"]:
+            parts.append(f"period {b['period']} d")
+        parts += [spelled_out(b[column]) for column in ("phot_type", "spectroscopy") if b[column]]
+        if b["note"]:
+            parts.append(b["note"])
+        if b["flag"]:
+            parts.append(BINARY_FLAGS.get(b["flag"], "marked " + b["flag"]))
+        text = "; ".join(parts)
+        # the list and SIMBAD write names differently: "NGC246" and "NGC   246", "PNG283.7-05.1" and "PN G283.7-05.1"
+        if norm_ident(b["name"]) not in (norm_ident(pn["name"]), "PN" + norm_ident(pn["name"])):
+            text += f" (listed as {b['name']})"
+        if b["refs"]:
+            text += f". {b['refs']}"
+        rows.append(("Binary central star" if b["certain"] else "Binary candidate", text))
+    return rows
+
+
 def links_of(pn):
     position = urllib.parse.quote(f"{pn['ra']:.5f} {pn['dec']:+.5f}")
     links = []
@@ -111,7 +153,8 @@ def run(cfg, con):
         link.symlink_to(os.path.relpath(cfg.products, site), target_is_directory=True)
 
     libs = sorted(cfg.pipeline.glob("lib*/esopipes-plugins/fors-*"))
-    common = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+    common = {"binaries_url": cfg.catalogues.get("binaries"),
+              "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
               "pipeline": libs[-1].name.split("-", 1)[1] if libs else ""}
     cards = []
     n_images = n_spectra = 0
@@ -146,8 +189,11 @@ def run(cfg, con):
         programmes = con.execute(
             "SELECT * FROM programme WHERE prog_id IN (SELECT DISTINCT prog_id FROM frame WHERE pn_id=?) "
             "ORDER BY prog_id", (pn["pn_id"],)).fetchall()
+        binaries = con.execute(
+            "SELECT * FROM pn_binary WHERE pn_id=? ORDER BY certain DESC, name", (pn["pn_id"],)).fetchall()
         page = env.get_template("pn.html").render(
-            root="../", pn=pn, facts=facts_of(pn, idents), links=links_of(pn), images=images, spectra=spectra,
+            root="../", pn=pn, facts=facts_of(pn, idents) + binary_facts(pn, binaries), links=links_of(pn),
+            binary_list=binaries[0]["updated"] if binaries else None, images=images, spectra=spectra,
             colour=products["colour"][0] if products["colour"] else None,
             field=products["field"][0] if products["field"] else None, frames=frames,
             n_failed=sum(1 for f in frames if f["status"] != "ok"), programmes=programmes, **common)
@@ -164,6 +210,8 @@ def run(cfg, con):
             "diameter": catalogued_diameter(pn), "status": MASH_STATUS.get(pn["mash_status"], ""),
             "filters": sorted({im["setup"] for im in images}), "n_spectra": len(spectra),
             "thumb": products["thumb"][0]["path"] if products["thumb"] else None, "in_popiplan": pn["in_popiplan"],
+            # a candidate alone gets the question mark
+            "binary": ("binary" if any(b["certain"] for b in binaries) else "binary?") if binaries else "",
             # Each name loses its inner spaces, so that "eso330-9" finds "ESO 330-9".
             # index.js looks for every typed word in this text, and a word has no spaces.
             "search": " ".join("".join(name.split()) for name in [pn["name"], pn["png"]] + idents).lower(),

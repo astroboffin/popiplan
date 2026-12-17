@@ -62,6 +62,8 @@ vizier = [
     "http://vizier.china-vo.org/viz-bin/asu-tsv",
 ]
 gaia_tap = "https://gea.esac.esa.int/tap-server/tap/sync"
+# Binary central stars: the list kept by David Jones (cite Jones & Boffin 2017, Boffin & Jones 2019)
+binaries = "https://www.drdjones.net/bcspn/"
 
 [reduce]
 jobs = 8                 # recipes run in parallel

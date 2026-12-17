@@ -48,7 +48,7 @@ tools find esorex and the recipes there is what `fors-atlas check` reports.
 All commands are run in this directory and read `config.toml`.
 
     .venv/bin/fors-atlas frames        # all FORS science frames of the configured modes (4 queries, 90 MB)
-    .venv/bin/fors-atlas catalogues    # SIMBAD PNe, MASH, Gaia central stars
+    .venv/bin/fors-atlas catalogues    # SIMBAD PNe, MASH, Gaia central stars, binary central stars
     .venv/bin/fors-atlas match         # which frame belongs to which PN: fills the database
     .venv/bin/fors-atlas assoc         # calibrations each frame needs (archive service calSelector)
     .venv/bin/fors-atlas status        # what would be downloaded, what is incomplete
@@ -86,6 +86,16 @@ first of these ways that applies (`match.py`):
 
 "PN" means SIMBAD type `PN` or `PN?`. A PN that SIMBAD types otherwise is missed unless
 it is listed under `extra_objects` in `config.toml`.
+
+**Binary central stars.** `fors-atlas catalogues` also reads the list of binary central
+stars kept by David Jones (`binaries` in `config.toml`; the list asks to cite Jones &
+Boffin 2017 and Boffin & Jones 2019). `fors-atlas match` gives an entry of the list to
+the PN that carries its name or lies within 10" of it. The page of such a PN says what
+kind of binary it is, with period, variability and references, and the index marks it
+"binary", or "binary?" for candidates (infrared excess, composite spectrum, possible
+triples, entries the list flags as uncertain), and can be filtered on it. The list has
+no data file: its HTML tables are read, so a change of the page layout stops the update
+and leaves the list fetched earlier in place.
 
 **Frames that are not yet public.** Frames with a release date in the future are
 recorded but not used, unless their programme is listed under `own_programmes` in
@@ -151,6 +161,7 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 | Table | Content |
 |---|---|
 | `pn`, `pn_ident` | one row per PN: position, SIMBAD, MASH and Gaia data; all names |
+| `pn_binary` | entries of the list of binary central stars that belong to a PN |
 | `frame` | selected raw science frames, one per chip, with class and PN |
 | `programme` | titles and investigators |
 | `assoc`, `assoc_file` | calibration tree of each frame, completeness |

@@ -22,6 +22,8 @@
       <tr><th>Elsewhere</th><td>{% for text, url in links %}<a href="{{ url }}">{{ text }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
     </table>
     {% if pn.mash_comments %}<p class="note">MASH note: {{ pn.mash_comments }}</p>{% endif %}
+    {% if binary_list %}<p class="note">Binary central star: from the <a href="{{ binaries_url }}">list of binary central stars</a>
+      kept by D. Jones, as of {{ binary_list }}. The list asks to cite Jones &amp; Boffin (2017) and Boffin &amp; Jones (2019).</p>{% endif %}
   </div>
 </div>
 

@@ -10,7 +10,7 @@ from .match import norm_ident, png_of
 
 STEPS = {
     "frames": "list all science frames of the configured instruments and modes (ESO archive)",
-    "catalogues": "fetch the PN catalogues (SIMBAD, MASH, Gaia central stars)",
+    "catalogues": "fetch the PN catalogues (SIMBAD, MASH, Gaia central stars, binary central stars)",
     "match": "tie frames to PNe and fill the database",
     "assoc": "ask the archive which calibrations each selected frame needs",
     "download": "download science frames and calibrations",
