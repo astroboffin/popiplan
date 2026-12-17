@@ -8,6 +8,9 @@ State of 2026-12-17: written and run on ten test PNe on one Ubuntu 22.04 machine
 second time from a fresh clone. The full run over all PNe has not been made. See "What
 was tested" and "Known limits".
 
+How to update the tool when there is new information, where to change things and what to
+do when a step fails is in `DEVELOPER.md`.
+
 ## Install
 
     git clone git@gitlab.eso.org:jvinther/fors-atlas.git
