@@ -180,7 +180,7 @@ def write_stack(path, image, expmap, wcs, cards):
             fits.CompImageHDU(image, header, name="SCI", compression_type="RICE_1", quantize_level=16.0),
             fits.CompImageHDU(expmap, wcs.to_header(), name="EXPTIME", compression_type="GZIP_1",
                               quantize_level=0.0)]
-    hdus[0].header["ORIGIN"] = "forspn"
+    hdus[0].header["ORIGIN"] = "fors-atlas"
     for key, value, comment in cards[:8]:
         hdus[0].header[key] = (value, comment)
     path.parent.mkdir(parents=True, exist_ok=True)

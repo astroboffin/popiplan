@@ -1,4 +1,4 @@
-"""Command line: forspn <step> [--pn NAME ...] [--all]."""
+"""Command line: fors-atlas <step> [--pn NAME ...] [--all]."""
 import argparse
 import sys
 from pathlib import Path
@@ -19,6 +19,7 @@ STEPS = {
     "phase3": "list the reduced spectra ESO already offers for the selected PNe",
     "site": "generate the web site",
     "status": "report what is selected, downloaded, reduced and failed",
+    "check": "report whether the pipeline, the tools and the Python libraries are in place",
 }
 
 
@@ -38,13 +39,13 @@ def resolve_targets(cfg, con, args):
     for name in names:
         key = norm_ident(png_of(name) or name)
         if key not in index:
-            raise SystemExit(f"'{name}' is not a PN with selected frames (see 'forspn status --all')")
+            raise SystemExit(f"'{name}' is not a PN with selected frames (see 'fors-atlas status --all')")
         ids.append(index[key])
     return sorted(set(ids))
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="forspn", description=__doc__)
+    parser = argparse.ArgumentParser(prog="fors-atlas", description=__doc__)
     parser.add_argument("step", choices=STEPS, help="; ".join(f"{k}: {v}" for k, v in STEPS.items()))
     parser.add_argument("--config", default="config.toml", type=Path)
     parser.add_argument("--pn", action="append", help="work on this PN only (repeatable)")
@@ -60,6 +61,9 @@ def main():
         return catalogues.fetch_catalogues(cfg)
     if args.step == "match":
         return match.run(cfg)
+    if args.step == "check":
+        from . import check
+        return check.run(cfg)
 
     con = connect(cfg)
     pn_ids = resolve_targets(cfg, con, args)

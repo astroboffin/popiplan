@@ -50,7 +50,7 @@ def run(cfg, con, pn_ids):
     table([[c, n, f"{volume[c]:.2f}"] for c, n in by_category.most_common(12)], ["category", "files", "GB"])
     absent = [f for f in supplied if state.get(f["dp_id"]) != "ok"]
     if absent:
-        print(f"\nnot public: to be put into {cfg.data} by hand, then run 'forspn download'")
+        print(f"\nnot public: to be put into {cfg.data} by hand, then run 'fors-atlas download'")
         for f in absent:
             print(f"  {target_dir(cfg, f['dp_id']).relative_to(cfg.data)}/{f['dp_id']}.fits.Z")
 

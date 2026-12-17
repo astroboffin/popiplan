@@ -1,24 +1,45 @@
-# forspn: FORS archive data of planetary nebulae
+# fors-atlas: FORS archive data of planetary nebulae
 
 Tools that take the FORS1 and FORS2 data of planetary nebulae (PNe) in the ESO archive
 from a list of raw frames to a web site: select, download, reduce, catalogue, publish.
 The POPIPlaN survey (programmes 088.D-0514, 089.D-0357, 090.D-0449) is the core of it.
 
-State of 2026-12-16: written and run on ten test PNe on one Ubuntu 22.04 machine. The
-full run over all PNe has not been made. See "What was tested" and "Known limits".
+State of 2026-12-17: written and run on ten test PNe on one Ubuntu 22.04 machine, the
+second time from a fresh clone. The full run over all PNe has not been made. See "What
+was tested" and "Known limits".
 
 ## Install
 
+    git clone git@gitlab.eso.org:jvinther/fors-atlas.git
+    cd fors-atlas
+    install/check.sh               # what is missing: compilers, tools, headers
+    install/install_fors_kit.sh    # the FORS pipeline, into sw/fors
+    uv sync                        # Python environment in .venv
+    install/check.sh               # now also checks the pipeline and the Python libraries
+
+**Check.** `install/check.sh` lists every requirement as `ok` or `MISSING` and names the
+packages to install on Ubuntu and on macOS. Once the Python part is installed it also
+runs `fors-atlas check`: esorex, the FORS recipes, and the versions of the Python
+libraries against the tested ones (`differs` is a note, not an error).
+
 **Pipeline.** `install/install_fors_kit.sh` downloads the FORS kit 5.8.7-6 from
-`ftp.eso.org` and builds CPL, EsoRex and the recipes into `sw/fors` (about 20 minutes,
-4 GB with the sources, no root). It needs a C, C++ and Fortran compiler; the script
-names the Ubuntu packages. Nothing is written outside this directory, also not
-`~/.esorex`.
+`ftp.eso.org` and builds CPL, EsoRex and the recipes into `sw/fors` (4 minutes on 24
+cores, 4 GB with the sources, no root). It needs a C, C++ and Fortran compiler. Nothing
+is written outside this directory, also not `~/.esorex`.
 
-**Python.** Python 3.11 or later:
+**Python.** Python 3.12 or later. `uv sync` installs the library versions recorded in
+`uv.lock`, the ones the tools were tested with, and Python itself if it is missing.
+Without uv, `python3.12 -m venv .venv && .venv/bin/pip install -e .` installs the newest
+versions instead; the check shows where they differ.
 
-    uv venv --python 3.12 .venv        # or: python3.12 -m venv .venv
-    uv pip install --python .venv/bin/python -e .
+**macOS.** Not tried by us. ESO states that the kit builds on macOS 12, 14 and 15, on
+Intel and Apple Silicon ([FORS pipeline page](https://www.eso.org/sci/software/pipelines/fors/fors-pipe-recipes.html),
+read 2026-12-17). The build needs the Xcode command line tools (`xcode-select --install`)
+and gfortran and pkg-config, for example from `brew install gcc pkg-config`. The other
+way is ESO's own [Homebrew packages](https://www.eso.org/sci/software/pipe_aem_brew.html):
+`brew tap eso/pipelines`, `brew trust --tap eso/pipelines`, `brew install esopipe-fors`,
+and then `pipeline` in `config.toml` set to the output of `brew --prefix`. Whether the
+tools find esorex and the recipes there is what `fors-atlas check` reports.
 
 `gzip` must be on the path: the archive delivers raw frames compressed with `compress`.
 
@@ -26,16 +47,16 @@ names the Ubuntu packages. Nothing is written outside this directory, also not
 
 All commands are run in this directory and read `config.toml`.
 
-    .venv/bin/forspn frames        # all FORS science frames of the configured modes (4 queries, 90 MB)
-    .venv/bin/forspn catalogues    # SIMBAD PNe, MASH, Gaia central stars
-    .venv/bin/forspn match         # which frame belongs to which PN: fills the database
-    .venv/bin/forspn assoc         # calibrations each frame needs (archive service calSelector)
-    .venv/bin/forspn status        # what would be downloaded, what is incomplete
-    .venv/bin/forspn download
-    .venv/bin/forspn images        # reduce, astrometry, stacks, colour images
-    .venv/bin/forspn spectra       # reduce long-slit frames, quick-look plots
-    .venv/bin/forspn phase3        # links to the spectra ESO has reduced itself
-    .venv/bin/forspn site          # write site/
+    .venv/bin/fors-atlas frames        # all FORS science frames of the configured modes (4 queries, 90 MB)
+    .venv/bin/fors-atlas catalogues    # SIMBAD PNe, MASH, Gaia central stars
+    .venv/bin/fors-atlas match         # which frame belongs to which PN: fills the database
+    .venv/bin/fors-atlas assoc         # calibrations each frame needs (archive service calSelector)
+    .venv/bin/fors-atlas status        # what would be downloaded, what is incomplete
+    .venv/bin/fors-atlas download
+    .venv/bin/fors-atlas images        # reduce, astrometry, stacks, colour images
+    .venv/bin/fors-atlas spectra       # reduce long-slit frames, quick-look plots
+    .venv/bin/fors-atlas phase3        # links to the spectra ESO has reduced itself
+    .venv/bin/fors-atlas site          # write site/
     python3 -m http.server --directory site 8000
 
 Which PNe a command works on:
@@ -68,11 +89,11 @@ it is listed under `extra_objects` in `config.toml`.
 
 **Frames that are not yet public.** Frames with a release date in the future are
 recorded but not used, unless their programme is listed under `own_programmes` in
-`config.toml`. The tools use no login. `forspn status` lists where each of those files
+`config.toml`. The tools use no login. `fors-atlas status` lists where each of those files
 belongs under `data/raw`: download them from the archive with your own login, put them
-there and run `forspn download`, which takes them over and fetches their calibrations
+there and run `fors-atlas download`, which takes them over and fetches their calibrations
 (the archive gives the calibration list and the calibrations without a login). After
-its release date a frame is used like any other once `forspn match` has been run again.
+its release date a frame is used like any other once `fors-atlas match` has been run again.
 
 With the default scope (imaging and long-slit, both instruments) the selection of
 2026-12-16 is 9,114 frames of 792 PNe, of which 4,572 frames of 551 PNe are POPIPlaN.
@@ -125,7 +146,7 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 
 ## Database
 
-`data/forspn.sqlite`:
+`data/fors-atlas.sqlite`:
 
 | Table | Content |
 |---|---|
@@ -138,11 +159,11 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 | `frame_status` | outcome of `images` and `spectra` for each frame, with the reason for a failure |
 | `product` | what the site links to |
 
-`forspn status` prints a summary of these; `--all` gives it for the whole selection.
+`fors-atlas status` prints a summary of these; `--all` gives it for the whole selection.
 
 ## Web site
 
-`forspn site` writes static HTML into `site/`: an index with a colour thumbnail per PN
+`fors-atlas site` writes static HTML into `site/`: an index with a colour thumbnail per PN
 (search, filter, sort) and one page per PN with the catalogue data, the images, the
 spectra with their plots, and the list of raw frames with the outcome for each.
 `site/products` is a link to `data/products`. To publish, copy with the link followed
@@ -189,7 +210,15 @@ chip images of the nine other PNe were all reduced.
 
 So no FORS1 image has been reduced by these tools.
 
-**Dry run over the whole selection** (`forspn assoc --all`, 2026-12-16, 23 minutes):
+**Fresh clone, 2026-12-17.** A clone in a new directory, installed and run with the
+commands under "Install" and "Run", gave the same outcome for every step, and its 967
+product files have the same content as those of the first run (FITS data compared
+numerically, pictures byte by byte). In that run the catalogue step failed: the CDS was
+down and the Harvard SIMBAD mirror too busy, so its five tables were taken from the first
+run. The step was then changed to ask the mirrors in turn and, run again, fetched the
+same five tables.
+
+**Dry run over the whole selection** (`fors-atlas assoc --all`, 2026-12-16, 23 minutes):
 9,108 public frames; association complete for 8,962, incomplete for 141 (69 imaging
 frames, 72 long-slit frames of 2017 to 2019), no answer for 5.
 The full run needs 39,209 files, 109 GB compressed: 24 GB science frames and 85 GB
@@ -219,7 +248,7 @@ about 5 hours of reduction.
 - **Platform.** Run on Ubuntu 22.04 only. The code avoids Linux-only calls, but macOS is untested.
 - **Network.** `archive.eso.org`, `dataportal.eso.org` (frames), `ftp.eso.org` (kit),
   `gea.esac.esa.int` (Gaia), and SIMBAD and VizieR for the catalogues. For these two
-  `config.toml` lists the CDS and its mirrors, and `forspn catalogues` asks them in turn
+  `config.toml` lists the CDS and its mirrors, and `fors-atlas catalogues` asks them in turn
   until one answers; a SIMBAD site that is too busy gets its queries as asynchronous jobs.
   On 2026-12-17 the CDS was down for the second day: SIMBAD came from `simbad.harvard.edu`,
   VizieR from `vizier.idia.ac.za`. If no site answers, the tables fetched earlier are kept.

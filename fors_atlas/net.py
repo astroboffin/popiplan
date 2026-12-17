@@ -8,7 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-USER_AGENT = "forspn/0.1"
+USER_AGENT = "fors-atlas/0.1"
 RETRY_STATUS = {429, 500, 502, 503, 504}
 # a connection that drops while the body is read raises http.client.IncompleteRead
 TRANSIENT = (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException)

@@ -1,4 +1,4 @@
-# forspn configuration. Relative paths are taken from the directory of this file.
+# fors-atlas configuration. Relative paths are taken from the directory of this file.
 
 [paths]
 data = "data"            # raw files, calibrations, products, database
@@ -20,11 +20,11 @@ popiplan = ["088.D-0514(A)", "089.D-0357(A)", "090.D-0449(A)"]
 #   crowded        more than 3 PNe within 4' (galaxy fields)
 classes = ["popiplan", "named", "pn_programme"]
 # Objects that SIMBAD does not type as PN or PN? but that should be treated as one,
-# by an identifier as SIMBAD writes it. Needs "forspn catalogues" and "forspn match".
+# by an identifier as SIMBAD writes it. Needs "fors-atlas catalogues" and "fors-atlas match".
 # extra_objects = ["V* V4334 Sgr", "V* V605 Aql"]
 # Frames whose release date is in the future are skipped, except those of the
 # programmes listed here. The tools use no login: download these frames with your
-# own, put them where "forspn status" says and run "forspn download".
+# own, put them where "fors-atlas status" says and run "fors-atlas download".
 own_programmes = []
 
 # PNe to work on when a command gets no --pn and no --all. Any SIMBAD name or

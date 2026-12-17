@@ -89,7 +89,7 @@ def fetch_catalogues(cfg):
         kept = all((cfg.cache / f"{name}.csv").exists() for name in names)
         raise SystemExit(f"catalogues: {exc}\n" + (
             f"The tables fetched earlier stay in {cfg.cache}; the other steps use them."
-            if kept else "Run this step again later: 'forspn match' needs these tables.")) from None
+            if kept else "Run this step again later: 'fors-atlas match' needs these tables.")) from None
 
 
 def fetch_tables(cfg):

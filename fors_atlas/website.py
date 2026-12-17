@@ -98,13 +98,13 @@ def links_of(pn):
 
 
 def run(cfg, con):
-    env = Environment(loader=PackageLoader("forspn"), autoescape=select_autoescape())
+    env = Environment(loader=PackageLoader("fors_atlas"), autoescape=select_autoescape())
     site = cfg.site
     (site / "pn").mkdir(parents=True, exist_ok=True)
     static = site / "static"
     static.mkdir(exist_ok=True)
     for name in ("style.css", "index.js"):
-        shutil.copyfile(resources.files("forspn") / "static" / name, static / name)
+        shutil.copyfile(resources.files("fors_atlas") / "static" / name, static / name)
     # the product tree is linked, not copied
     link = site / "products"
     if not link.exists():

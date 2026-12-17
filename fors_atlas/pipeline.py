@@ -63,21 +63,28 @@ class Job:
         return hashlib.sha1(text.encode()).hexdigest()[:20]
 
 
+def locate(prefix):
+    """esorex, the folder of the FORS recipes and the environment to run them in; None if the prefix lacks them."""
+    esorex = prefix / "bin" / "esorex"
+    plugins = sorted(prefix.glob("lib*/esopipes-plugins/fors-*"))
+    if not esorex.exists() or not plugins:
+        return None
+    libs = ":".join(str(p) for p in prefix.glob("lib*") if p.is_dir())
+    env = dict(os.environ)
+    for var in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+        env[var] = libs + (":" + os.environ[var] if os.environ.get(var) else "")
+    return esorex, plugins[-1], env
+
+
 class Pipeline:
     def __init__(self, cfg, con, retry):
         self.cfg, self.con, self.retry = cfg, con, retry
         self.failed = {}   # job key -> error message
         self.used = set()  # output folders of the jobs of this session
-        prefix = cfg.pipeline
-        self.esorex = prefix / "bin" / "esorex"
-        plugins = sorted(prefix.glob("lib*/esopipes-plugins/fors-*"))
-        if not self.esorex.exists() or not plugins:
-            raise SystemExit(f"no FORS pipeline in {prefix}: run install/install_fors_kit.sh")
-        self.recipe_dir = plugins[-1]
-        libs = ":".join(str(p) for p in prefix.glob("lib*") if p.is_dir())
-        self.env = dict(os.environ)
-        for var in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
-            self.env[var] = libs + (":" + os.environ[var] if os.environ.get(var) else "")
+        found = locate(cfg.pipeline)
+        if not found:
+            raise SystemExit(f"no FORS pipeline in {cfg.pipeline}: run install/install_fors_kit.sh")
+        self.esorex, self.recipe_dir, self.env = found
 
     def outdir(self, job):
         return self.cfg.reduced / job.recipe / job.key

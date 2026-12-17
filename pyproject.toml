@@ -1,8 +1,8 @@
 [project]
-name = "forspn"
+name = "fors-atlas"
 version = "0.1.0"
 description = "FORS1/FORS2 archive data of planetary nebulae: select, download, reduce, catalogue, publish"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "numpy",
     "scipy",
@@ -14,14 +14,14 @@ dependencies = [
 ]
 
 [project.scripts]
-forspn = "forspn.cli:main"
+fors-atlas = "fors_atlas.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["forspn"]
+packages = ["fors_atlas"]
 
 [tool.setuptools.package-data]
-forspn = ["templates/*", "static/*"]
+fors_atlas = ["templates/*", "static/*"]
