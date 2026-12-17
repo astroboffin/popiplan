@@ -8,8 +8,21 @@ State of 2026-12-17: written and run on ten test PNe on one Ubuntu 22.04 machine
 second time from a fresh clone. The full run over all PNe has not been made. See "What
 was tested" and "Known limits".
 
-How to update the tool when there is new information, where to change things and what to
-do when a step fails is in `DEVELOPER.md`.
+## Documentation
+
+| | `README.md`, this file | `DEVELOPER.md` |
+|---|---|---|
+| For | someone who meets the tool for the first time, or runs it | whoever maintains it later |
+| Answers | what it does, how to install and run it, what comes out | what to do when there is new information, or when something breaks |
+| Installation | the steps, with the notes for macOS | what goes wrong in a build, and how to upgrade |
+| Running | the commands in order | which commands to repeat in which situation |
+| Method | how frames are selected and reduced, what the products are | where in the code each of those is decided |
+| Results | what was tested, and the known limits | how to test a change, and the numbers to expect |
+| Problems | | messages with cause and remedy, and where the logs are |
+
+Both are in `docs/` as PDF, with the overview diagram below as their second page.
+
+![What each step needs from outside, what a call of it does, and where it stores](docs/architecture.svg)
 
 ## Install
 
@@ -27,8 +40,9 @@ libraries against the tested ones (`differs` is a note, not an error).
 
 **Pipeline.** `install/install_fors_kit.sh` downloads the FORS kit 5.8.7-6 from
 `ftp.eso.org` and builds CPL, EsoRex and the recipes into `sw/fors` (4 minutes on 24
-cores, 4 GB with the sources, no root). It needs a C, C++ and Fortran compiler. Nothing
-is written outside this directory, also not `~/.esorex`.
+cores, 4 GB with the sources, no root). It needs a C, C++ and Fortran compiler and the
+development files of curl; `install/check.sh` names what is missing. Nothing is written
+outside this directory, also not `~/.esorex`.
 
 **Python.** Python 3.12 or later. `uv sync` installs the library versions recorded in
 `uv.lock`, the ones the tools were tested with, and Python itself if it is missing.

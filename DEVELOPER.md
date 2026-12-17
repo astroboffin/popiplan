@@ -2,13 +2,19 @@
 
 For whoever keeps the tool running after the first version. The `README.md` says what the
 tool does and how to install and run it; this file says how to update it when there is new
-information, where to change things, and what to do when a step fails.
+information, where to change things, and what to do when a step fails. The table
+"Documentation" in the README sets the two side by side.
 
 ## How it hangs together
 
 `fors-atlas <step>` runs one step. The steps share two things: the files under `data/`
 and the database `data/fors-atlas.sqlite`. Every step records what it has done there, so
 each can be run again at any time.
+
+The diagram and the table say the same thing. The diagram adds where each step stores
+its results and what an outage of each outside service stops.
+
+![What each step needs from outside, what a call of it does, and where it stores](docs/architecture.svg)
 
 | Step | Needs from outside | Does again on every call | Remembers |
 |---|---|---|---|
