@@ -1,4 +1,4 @@
-"""Overview diagram of fors-atlas: what each step needs from outside, does and stores.
+"""Overview diagram of popiplan: what each step needs from outside, does and stores.
 
     .venv/bin/python docs/architecture.py docs/architecture.svg
 
@@ -40,7 +40,7 @@ def arrow(x0, y0, x1, y1):
                                  color=INK2, shrinkA=0, shrinkB=0, zorder=1))
 
 # ---------------------------------------------------------------- title
-ax.text(0.03, 0.962, "fors-atlas: what it needs, what it does, where it stores", fontsize=15, color=INK, weight="bold")
+ax.text(0.03, 0.962, "popiplan: what it needs, what it does, where it stores", fontsize=15, color=INK, weight="bold")
 ax.text(0.03, 0.936, "From the ESO archive to a web site: data of planetary nebulae (PNe) taken with FORS1 and FORS2, "
         "the imagers and spectrographs at ESO's Very Large Telescope.", fontsize=8.6, color=INK2)
 ax.text(0.98, 0.03, "State of 17 December 2026", fontsize=7.4, color=INK2, va="center", ha="right")

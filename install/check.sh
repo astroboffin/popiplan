@@ -67,8 +67,8 @@ if [ "$missing" -gt 0 ]; then
 fi
 
 echo
-if [ -x .venv/bin/fors-atlas ]; then
-    .venv/bin/fors-atlas check || missing=$((missing + 1))
+if [ -x .venv/bin/popiplan ]; then
+    .venv/bin/popiplan check || missing=$((missing + 1))
 else
     echo "The Python part is not installed yet. After installing it, run this script again:"
     echo "it then also checks the pipeline and the versions of the Python libraries."

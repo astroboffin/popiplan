@@ -140,18 +140,18 @@ def links_of(pn):
 
 
 def run(cfg, con):
-    env = Environment(loader=PackageLoader("fors_atlas"), autoescape=select_autoescape())
+    env = Environment(loader=PackageLoader("popiplan"), autoescape=select_autoescape())
     pipeline = con.execute("SELECT value FROM run_info WHERE key='pipeline'").fetchone()
     if not pipeline:
         raise SystemExit("the database does not say which pipeline version reduced the data: "
-                         "run 'fors-atlas spectra' once where the pipeline is installed")
+                         "run 'popiplan spectra' once where the pipeline is installed")
     site = cfg.site
     pages = cfg.pages
     (site / "pn").mkdir(parents=True, exist_ok=True)
     static = site / "static"
     static.mkdir(exist_ok=True)
     for name in ("style.css", "index.js"):
-        shutil.copyfile(resources.files("fors_atlas") / "static" / name, static / name)
+        shutil.copyfile(resources.files("popiplan") / "static" / name, static / name)
     elsewhere = pages["products_url"].rstrip("/")
     link = site / "products"
     if elsewhere:

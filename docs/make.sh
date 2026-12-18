@@ -15,10 +15,10 @@ chrome=$(command -v google-chrome || command -v chromium || command -v chromium-
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for name in README DEVELOPER; do
-    sed "s|@FOOT@|fors-atlas, $name.md, $(date +%F)|" docs/pdf.css > "$tmp/pdf.css"
+    sed "s|@FOOT@|popiplan, $name.md, $(date +%F)|" docs/pdf.css > "$tmp/pdf.css"
     # pandoc's own Markdown reader: its GitHub reader stops on these files (pandoc 2.9)
     pandoc -f markdown-smart+pipe_tables+backtick_code_blocks+autolink_bare_uris+lists_without_preceding_blankline \
-        -t html5 -s --self-contained --metadata pagetitle="fors-atlas $name" -c "$tmp/pdf.css" \
+        -t html5 -s --self-contained --metadata pagetitle="popiplan $name" -c "$tmp/pdf.css" \
         "$name.md" -o "$tmp/$name.html"
     "$chrome" --headless=new --disable-gpu --no-first-run --no-pdf-header-footer \
         --user-data-dir="$tmp/profile" --print-to-pdf="docs/$name.pdf" "file://$tmp/$name.html" > /dev/null 2>&1

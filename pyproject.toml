@@ -1,5 +1,5 @@
 [project]
-name = "fors-atlas"
+name = "popiplan"
 version = "0.1.0"
 description = "FORS1/FORS2 archive data of planetary nebulae: select, download, reduce, catalogue, publish"
 requires-python = ">=3.12"
@@ -14,14 +14,14 @@ dependencies = [
 ]
 
 [project.scripts]
-fors-atlas = "fors_atlas.cli:main"
+popiplan = "popiplan.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["fors_atlas"]
+packages = ["popiplan"]
 
 [tool.setuptools.package-data]
-fors_atlas = ["templates/*", "static/*"]
+popiplan = ["templates/*", "static/*"]

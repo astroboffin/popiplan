@@ -50,6 +50,6 @@ def load_frames(cfg):
         for mode in cfg.scope["modes"]:
             path = frames_path(cfg, instrument, mode)
             if not path.exists():
-                raise SystemExit(f"{path} is missing: run 'fors-atlas frames' first")
+                raise SystemExit(f"{path} is missing: run 'popiplan frames' first")
             frames += read_csv(path)
     return frames

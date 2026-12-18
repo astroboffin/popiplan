@@ -1,4 +1,4 @@
-"""Command line: fors-atlas <step> [--pn NAME ...] [--all]."""
+"""Command line: popiplan <step> [--pn NAME ...] [--all]."""
 import argparse
 import sys
 from pathlib import Path
@@ -39,13 +39,13 @@ def resolve_targets(cfg, con, args):
     for name in names:
         key = norm_ident(png_of(name) or name)
         if key not in index:
-            raise SystemExit(f"'{name}' is not a PN with selected frames (see 'fors-atlas status --all')")
+            raise SystemExit(f"'{name}' is not a PN with selected frames (see 'popiplan status --all')")
         ids.append(index[key])
     return sorted(set(ids))
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="fors-atlas", description=__doc__)
+    parser = argparse.ArgumentParser(prog="popiplan", description=__doc__)
     parser.add_argument("step", choices=STEPS, help="; ".join(f"{k}: {v}" for k, v in STEPS.items()))
     parser.add_argument("--config", default="config.toml", type=Path)
     parser.add_argument("--pn", action="append", help="work on this PN only (repeatable)")
@@ -96,7 +96,7 @@ def main():
         status.reduction(con, args.step, frames, pn_ids)
         if guard.errors:
             print(f"\n{guard.errors} error(s) of the tool itself, with tracebacks in {guard.log}. "
-                  f"The next 'fors-atlas {args.step}' takes the frames concerned up again.")
+                  f"The next 'popiplan {args.step}' takes the frames concerned up again.")
             return 1
         return None
     if args.step == "phase3":

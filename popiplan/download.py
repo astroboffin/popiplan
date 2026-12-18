@@ -89,4 +89,4 @@ def run(cfg, con, frames):
     if n_bad:
         print(f"{n_bad} files failed; run the step again to retry them")
     if n_private:
-        print(f"{n_private} files are not public; 'fors-atlas status' lists where to put them")
+        print(f"{n_private} files are not public; 'popiplan status' lists where to put them")

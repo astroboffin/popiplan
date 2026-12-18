@@ -32,7 +32,7 @@ class Config:
 
     @property
     def db_path(self):
-        return self.data / "fors-atlas.sqlite"
+        return self.data / "popiplan.sqlite"
 
     @property
     def cache(self):

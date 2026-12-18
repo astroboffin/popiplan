@@ -40,7 +40,7 @@ def run(cfg):
         report("MISSING", f"Python {version}", "3.12 or later is needed")
         missing += 1
     locked = locked_versions(cfg)
-    for requirement in metadata.requires("fors-atlas"):
+    for requirement in metadata.requires("popiplan"):
         name = re.split(r"[ ;<>=!~\[]", requirement, maxsplit=1)[0]
         try:
             installed = metadata.version(name)

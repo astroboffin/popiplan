@@ -1,4 +1,4 @@
-# fors-atlas: FORS archive data of planetary nebulae
+# popiplan: FORS archive data of planetary nebulae
 
 Tools that take the FORS1 and FORS2 data of planetary nebulae (PNe) in the ESO archive
 from a list of raw frames to a web site: select, download, reduce, catalogue, publish.
@@ -26,8 +26,8 @@ Both are in `docs/` as PDF, with the overview diagram below as their second page
 
 ## Install
 
-    git clone git@gitlab.eso.org:jvinther/fors-atlas.git
-    cd fors-atlas
+    git clone git@gitlab.eso.org:jvinther/fors-atlas.git popiplan
+    cd popiplan
     install/check.sh               # what is missing: compilers, tools, headers
     install/install_fors_kit.sh    # the FORS pipeline, into sw/fors
     uv sync                        # Python environment in .venv
@@ -35,7 +35,7 @@ Both are in `docs/` as PDF, with the overview diagram below as their second page
 
 **Check.** `install/check.sh` lists every requirement as `ok` or `MISSING` and names the
 packages to install on Ubuntu and on macOS. Once the Python part is installed it also
-runs `fors-atlas check`: esorex, the FORS recipes, and the versions of the Python
+runs `popiplan check`: esorex, the FORS recipes, and the versions of the Python
 libraries against the tested ones (`differs` is a note, not an error).
 
 **Pipeline.** `install/install_fors_kit.sh` downloads the FORS kit 5.8.7-6 from
@@ -56,7 +56,7 @@ and gfortran and pkg-config, for example from `brew install gcc pkg-config`. The
 way is ESO's own [Homebrew packages](https://www.eso.org/sci/software/pipe_aem_brew.html):
 `brew tap eso/pipelines`, `brew trust --tap eso/pipelines`, `brew install esopipe-fors`,
 and then `pipeline` in `config.toml` set to the output of `brew --prefix`. Whether the
-tools find esorex and the recipes there is what `fors-atlas check` reports.
+tools find esorex and the recipes there is what `popiplan check` reports.
 
 `gzip` must be on the path: the archive delivers raw frames compressed with `compress`.
 
@@ -64,16 +64,16 @@ tools find esorex and the recipes there is what `fors-atlas check` reports.
 
 All commands are run in this directory and read `config.toml`.
 
-    .venv/bin/fors-atlas frames        # all FORS science frames of the configured modes (4 queries, 90 MB)
-    .venv/bin/fors-atlas catalogues    # SIMBAD PNe, MASH, Gaia central stars, binary central stars
-    .venv/bin/fors-atlas match         # which frame belongs to which PN: fills the database
-    .venv/bin/fors-atlas assoc         # calibrations each frame needs (archive service calSelector)
-    .venv/bin/fors-atlas status        # what would be downloaded, what is incomplete
-    .venv/bin/fors-atlas download
-    .venv/bin/fors-atlas images        # reduce, astrometry, stacks, colour images
-    .venv/bin/fors-atlas spectra       # reduce long-slit frames, quick-look plots
-    .venv/bin/fors-atlas phase3        # links to the spectra ESO has reduced itself
-    .venv/bin/fors-atlas site          # write site/
+    .venv/bin/popiplan frames        # all FORS science frames of the configured modes (4 queries, 90 MB)
+    .venv/bin/popiplan catalogues    # SIMBAD PNe, MASH, Gaia central stars, binary central stars
+    .venv/bin/popiplan match         # which frame belongs to which PN: fills the database
+    .venv/bin/popiplan assoc         # calibrations each frame needs (archive service calSelector)
+    .venv/bin/popiplan status        # what would be downloaded, what is incomplete
+    .venv/bin/popiplan download
+    .venv/bin/popiplan images        # reduce, astrometry, stacks, colour images
+    .venv/bin/popiplan spectra       # reduce long-slit frames, quick-look plots
+    .venv/bin/popiplan phase3        # links to the spectra ESO has reduced itself
+    .venv/bin/popiplan site          # write site/
     python3 -m http.server --directory site 8000
 
 Which PNe a command works on:
@@ -108,9 +108,9 @@ first of these ways that applies (`match.py`):
 "PN" means SIMBAD type `PN` or `PN?`. A PN that SIMBAD types otherwise is missed unless
 it is listed under `extra_objects` in `config.toml`.
 
-**Binary central stars.** `fors-atlas catalogues` also reads the list of binary central
+**Binary central stars.** `popiplan catalogues` also reads the list of binary central
 stars kept by David Jones (`binaries` in `config.toml`; the list asks to cite Jones &
-Boffin 2017 and Boffin & Jones 2019). `fors-atlas match` gives an entry of the list to
+Boffin 2017 and Boffin & Jones 2019). `popiplan match` gives an entry of the list to
 the PN that carries its name or lies within 10" of it. The page of such a PN says what
 kind of binary it is, with period, variability and references, and the index marks it
 "binary", or "binary?" for candidates (infrared excess, composite spectrum, possible
@@ -120,11 +120,11 @@ and leaves the list fetched earlier in place.
 
 **Frames that are not yet public.** Frames with a release date in the future are
 recorded but not used, unless their programme is listed under `own_programmes` in
-`config.toml`. The tools use no login. `fors-atlas status` lists where each of those files
+`config.toml`. The tools use no login. `popiplan status` lists where each of those files
 belongs under `data/raw`: download them from the archive with your own login, put them
-there and run `fors-atlas download`, which takes them over and fetches their calibrations
+there and run `popiplan download`, which takes them over and fetches their calibrations
 (the archive gives the calibration list and the calibrations without a login). After
-its release date a frame is used like any other once `fors-atlas match` has been run again.
+its release date a frame is used like any other once `popiplan match` has been run again.
 
 With the default scope (imaging and long-slit, both instruments) the selection of
 2026-12-16 is 9,114 frames of 792 PNe, of which 4,572 frames of 551 PNe are POPIPlaN.
@@ -177,7 +177,7 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 
 ## Database
 
-`data/fors-atlas.sqlite`:
+`data/popiplan.sqlite`:
 
 | Table | Content |
 |---|---|
@@ -192,11 +192,11 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 | `product` | what the site links to |
 | `run_info` | the pipeline version of the last reduction, for the footer of the pages |
 
-`fors-atlas status` prints a summary of these; `--all` gives it for the whole selection.
+`popiplan status` prints a summary of these; `--all` gives it for the whole selection.
 
 ## Web site
 
-`fors-atlas site` writes static HTML into `site/`: an index with a colour thumbnail per PN
+`popiplan site` writes static HTML into `site/`: an index with a colour thumbnail per PN
 (search, filter, sort) and one page per PN with the catalogue data, the images, the
 spectra with their plots, and the list of raw frames with the outcome for each.
 The heading of the index is `title` under `[pages]` in `config.toml`.
@@ -254,7 +254,7 @@ down and the Harvard SIMBAD mirror too busy, so its five tables were taken from 
 run. The step was then changed to ask the mirrors in turn and, run again, fetched the
 same five tables.
 
-**Dry run over the whole selection** (`fors-atlas assoc --all`, 2026-12-16, 23 minutes):
+**Dry run over the whole selection** (`popiplan assoc --all`, 2026-12-16, 23 minutes):
 9,108 public frames; association complete for 8,962, incomplete for 141 (69 imaging
 frames, 72 long-slit frames of 2017 to 2019), no answer for 5.
 The full run needs 39,209 files, 109 GB compressed: 24 GB science frames and 85 GB
@@ -284,7 +284,7 @@ about 5 hours of reduction.
 - **Platform.** Run on Ubuntu 22.04 only. The code avoids Linux-only calls, but macOS is untested.
 - **Network.** `archive.eso.org`, `dataportal.eso.org` (frames), `ftp.eso.org` (kit),
   `gea.esac.esa.int` (Gaia), and SIMBAD and VizieR for the catalogues. For these two
-  `config.toml` lists the CDS and its mirrors, and `fors-atlas catalogues` asks them in turn
+  `config.toml` lists the CDS and its mirrors, and `popiplan catalogues` asks them in turn
   until one answers; a SIMBAD site that is too busy gets its queries as asynchronous jobs.
   On 2026-12-17 the CDS was down for the second day: SIMBAD came from `simbad.harvard.edu`,
   VizieR from `vizier.idia.ac.za`. If no site answers, the tables fetched earlier are kept.

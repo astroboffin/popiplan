@@ -1,4 +1,4 @@
-# fors-atlas: maintenance and troubleshooting
+# popiplan: maintenance and troubleshooting
 
 For whoever keeps the tool running after the first version. The `README.md` says what the
 tool does and how to install and run it; this file says how to update it when there is new
@@ -7,8 +7,8 @@ information, where to change things, and what to do when a step fails. The table
 
 ## How it hangs together
 
-`fors-atlas <step>` runs one step. The steps share two things: the files under `data/`
-and the database `data/fors-atlas.sqlite`. Every step records what it has done there, so
+`popiplan <step>` runs one step. The steps share two things: the files under `data/`
+and the database `data/popiplan.sqlite`. Every step records what it has done there, so
 each can be run again at any time.
 
 The diagram and the table say the same thing. The diagram adds where each step stores
@@ -45,7 +45,7 @@ Four rules follow from this and make maintenance safe:
 
 ## Updating when there is new information
 
-Run the commands in the project directory. `F` stands for `.venv/bin/fors-atlas`.
+Run the commands in the project directory. `F` stands for `.venv/bin/popiplan`.
 
 **New observations are in the archive, or frames have become public**
 
@@ -177,11 +177,11 @@ for each step, the reasons for failures with their counts.
 - Every pipeline job has a folder `data/reduced/<recipe>/<key>/` with `esorex.log`, the
   input list `input.sof` and `job.json`. The folder of the job of a science frame:
 
-      sqlite3 data/fors-atlas.sqlite "select recipe, status, outdir from job where label = 'FORS2.2011-10-29T07:12:10.123'"
+      sqlite3 data/popiplan.sqlite "select recipe, status, outdir from job where label = 'FORS2.2011-10-29T07:12:10.123'"
 
 - The outcome of every frame:
 
-      sqlite3 data/fors-atlas.sqlite "select p.name, f.dp_id, s.step, s.status, s.message
+      sqlite3 data/popiplan.sqlite "select p.name, f.dp_id, s.step, s.status, s.message
         from frame_status s join frame f using(dp_id) join pn p using(pn_id) where s.status != 'ok'"
 
 - To look at the images and tables a job made, set `keep_intermediate = true` in
@@ -233,7 +233,7 @@ The 32 images that fail or are skipped are all of NGC 3132. A reduction with the
 versions gives products with identical content, so a change that should not alter the
 data can be checked by comparing the FITS arrays before and after.
 
-`uvx pyflakes fors_atlas` finds unused and undefined names. There are no automatic tests
+`uvx pyflakes popiplan` finds unused and undefined names. There are no automatic tests
 in the repository: the pages were tested by driving them in a browser by hand-written
 scripts that are not part of it.
 

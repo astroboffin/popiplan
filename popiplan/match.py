@@ -166,7 +166,7 @@ def assign_binaries(cfg, con):
     con.execute("DELETE FROM pn_binary")
     path = cfg.cache / "bcspn.csv"
     if not path.exists():
-        print("binary central stars: no list yet, 'fors-atlas catalogues' fetches it")
+        print("binary central stars: no list yet, 'popiplan catalogues' fetches it")
         return
     pns = con.execute("SELECT pn_id, name, png, ra, dec, gaia_ra, gaia_dec FROM pn").fetchall()
     if not pns:
