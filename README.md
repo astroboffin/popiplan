@@ -27,7 +27,7 @@ Both are in `docs/` as PDF, with the overview diagram below as their second page
 
 ## Install
 
-    git clone git@gitlab.eso.org:jvinther/fors-atlas.git popiplan
+    git clone https://github.com/astroboffin/popiplan.git
     cd popiplan
     install/check.sh               # what is missing: compilers, tools, headers
     install/install_fors_kit.sh    # the FORS pipeline, into sw/fors
