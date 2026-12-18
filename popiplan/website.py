@@ -171,8 +171,10 @@ def run(cfg, con):
               "data_date": newest[:10] if newest else "", "pipeline": pipeline[0]}
     cards = []
     n_images = n_spectra = 0
-    pns = con.execute("SELECT * FROM pn WHERE pn_id IN (SELECT pn_id FROM product) ORDER BY name").fetchall()
-    for pn in pns:
+    # the catalogue runs in right ascension, and the number of a nebula is its place in that order
+    pns = con.execute(
+        "SELECT * FROM pn WHERE pn_id IN (SELECT pn_id FROM product) ORDER BY ra, dec, name").fetchall()
+    for number, pn in enumerate(pns, start=1):
         products = products_of(con, pn["pn_id"])
         idents = [r["ident"] for r in con.execute("SELECT ident FROM pn_ident WHERE pn_id=? ORDER BY ident",
                                                   (pn["pn_id"],))]
@@ -205,7 +207,7 @@ def run(cfg, con):
         binaries = con.execute(
             "SELECT * FROM pn_binary WHERE pn_id=? ORDER BY certain DESC, name", (pn["pn_id"],)).fetchall()
         page = env.get_template("pn.html").render(
-            root="../", products=products_address("../"), pn=pn,
+            root="../", products=products_address("../"), pn=pn, number=number,
             facts=facts_of(pn, idents) + binary_facts(pn, binaries), links=links_of(pn),
             binary_list=binaries[0]["updated"] if binaries else None, images=images, spectra=spectra,
             colour=products["colour"][0] if products["colour"] else None,
@@ -218,7 +220,7 @@ def run(cfg, con):
         # UT dates of the frames behind the products; none if only spectra reduced by ESO are listed
         observed = sorted(f["date_obs"][:10] for f in frames if f["status"] == "ok")
         cards.append({
-            "slug": pn["slug"], "name": pn["name"], "png": pn["png"], "ra": pn["ra"],
+            "number": number, "slug": pn["slug"], "name": pn["name"], "png": pn["png"], "ra": pn["ra"],
             "ra_text": ra_text, "dec_text": dec_text,
             "first": observed[0] if observed else "", "last": observed[-1] if observed else "",
             "diameter": catalogued_diameter(pn), "status": MASH_STATUS.get(pn["mash_status"], ""),

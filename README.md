@@ -201,7 +201,9 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 (search, filter, sort) and one page per PN with the catalogue data, the images, the
 spectra with their plots, and the list of raw frames with the outcome for each.
 The heading of the index is `title` under `[pages]` in `config.toml`, and the authors named
-in the footer are `credit`.
+in the footer are `credit`. The index lists the nebulae in order of right ascension and
+numbers them in that order; the page of a nebula shows its number too. The numbers belong
+to one state of the catalogue: when a nebula is added, those after it move up by one.
 
 The pages hold no data. With `products_url` set, as it is in `config.toml`, every picture
 and every file link is a full address under it, and `site/` is all there is to publish as

@@ -26,22 +26,25 @@ a:hover { text-decoration: underline; }
   border: 1px solid var(--line); border-radius: 6px; }
 /* Index: one row per nebula. The heading line and the rows share their columns. */
 .grid { border-top: 1px solid var(--line); }
-.listhead, .card .body { display: grid; grid-template-columns: 13rem 17rem 13.5rem 1fr; gap: 0 14px; align-items: center; }
-/* 62px: padding, small image and gap of a row, so that the headings stand over their columns */
-.listhead { padding: 4px 8px 4px 62px; font-size: 0.8rem; color: var(--text-2); }
-.card { display: flex; align-items: center; gap: 14px; padding: 3px 8px; position: relative; color: inherit;
-        border-bottom: 1px solid var(--line); }
+.listhead .body, .card .body { display: grid; grid-template-columns: 13rem 17rem 13.5rem 1fr; gap: 0 14px; align-items: center; }
+.listhead, .card { display: flex; align-items: center; gap: 14px; }
+.listhead { padding: 4px 8px; font-size: 0.8rem; color: var(--text-2); }
+.listhead .mini { height: 0; background: none; }
+.card { padding: 3px 8px; position: relative; color: inherit; border-bottom: 1px solid var(--line); }
+/* wide enough for four digits */
+.number { flex: none; width: 2.4rem; text-align: right; color: var(--text-2); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .card[hidden] { display: none; }  /* the display above overrides the hidden attribute that index.js sets */
 .card:hover { background: var(--surface-2); text-decoration: none; }
 .mini { flex: none; width: 40px; height: 40px; border-radius: 4px; background: #000; }
 .mini img { display: block; width: 40px; height: 40px; border-radius: 4px; object-fit: cover; }
 /* The large image is an element of its own that ignores the pointer: the cursor can slide
-   down the small images and show one nebula after the other. It starts after the name column. */
-.mini .big { display: none; position: absolute; left: calc(62px + 13rem); top: 50%; transform: translateY(-50%);
+   down the small images and show one nebula after the other. It starts after the name column:
+   62px for padding, small image and gap, 2.4rem + 14px for the number and its gap. */
+.mini .big { display: none; position: absolute; left: calc(62px + 2.4rem + 14px + 13rem); top: 50%; transform: translateY(-50%);
              width: 240px; height: 240px; z-index: 5; pointer-events: none; border-radius: 6px;
              box-shadow: 0 3px 18px rgba(0, 0, 0, 0.5); }
 .mini:hover .big { display: block; }
-.card .body { flex: 1; }
+.listhead .body, .card .body { flex: 1; }
 /* Two lines of text fit beside the small image: the dates go under the position, the rest spans both. */
 .card .name { grid-column: 1; grid-row: 1 / span 2; font-weight: 600; }
 .card .sub { color: var(--text-2); font-size: 0.85rem; line-height: 1.3; }

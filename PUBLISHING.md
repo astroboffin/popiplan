@@ -81,6 +81,8 @@ ETC is released or moved.
 - If the pages show no pictures, the address in `products_url` does not answer. Open one
   picture address from a page directly to see what the server says.
 - A page edited by hand in the site repository is overwritten by the next update.
+- The number of a nebula is its place in the order of right ascension. When a nebula is
+  added to the catalogue, the numbers after it change.
 - The pages can be put on the site automatically after every change of the tool. GitHub
   needs a key for that, which only the owner of the site repository can create. It is not
   set up.

@@ -19,8 +19,8 @@
     <option value="binary">Binary central star</option>
   </select>
   <select id="order" aria-label="Order">
-    <option value="name">Sort by name</option>
     <option value="ra">Sort by right ascension</option>
+    <option value="name">Sort by name</option>
     <option value="size">Sort by size</option>
     <option value="nspectra">Sort by number of spectra</option>
     <option value="first">Sort by first observation, oldest first</option>
@@ -28,13 +28,15 @@
   </select>
   <span id="count" class="note"></span>
 </div>
-<div class="listhead"><span>Name</span><span>PN G number, position, dates</span><span>Size, status</span><span>Images and spectra</span></div>
+<div class="listhead"><span class="number">No.</span><span class="mini"></span>
+  <div class="body"><span>Name</span><span>PN G number, position, dates</span><span>Size, status</span><span>Images and spectra</span></div></div>
 <div class="grid">
 {% for pn in pns %}
 <a class="card" href="pn/{{ pn.slug }}.html" data-name="{{ pn.name }}" data-text="{{ pn.search }}"
    data-images="{{ 1 if pn.filters else 0 }}" data-spectra="{{ 1 if pn.n_spectra else 0 }}"
    data-popiplan="{{ pn.in_popiplan }}" data-binary="{{ 1 if pn.binary else 0 }}" data-ra="{{ pn.ra }}" data-size="{{ pn.diameter or 0 }}"
    data-nspectra="{{ pn.n_spectra }}" data-first="{{ pn.first }}" data-last="{{ pn.last }}">
+  <span class="number">{{ pn.number }}</span>
   {% if pn.thumb %}<span class="mini"><img src="{{ products }}{{ pn.thumb }}" alt="Colour image of {{ pn.name }}" loading="lazy"><img class="big" src="{{ products }}{{ pn.thumb }}" alt="" loading="lazy"></span>
   {% else %}<span class="mini" title="no image, spectra only"></span>{% endif %}
   <div class="body">
