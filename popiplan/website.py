@@ -4,7 +4,6 @@ import os
 import shutil
 import urllib.parse
 from collections import defaultdict
-from datetime import datetime, timezone
 from importlib import resources
 
 import numpy as np
@@ -166,9 +165,10 @@ def run(cfg, con):
         """Address of the product tree for a page from which root leads to the top of the site."""
         return f"{elsewhere}/" if elsewhere else f"{root}products/"
 
-    common = {"title": pages["title"], "binaries_url": cfg.catalogues.get("binaries"),
-              "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-              "pipeline": pipeline[0]}
+    # the date of the newest product, not of this run: pages made again from the same database come out the same
+    newest = con.execute("SELECT max(updated) FROM product").fetchone()[0]
+    common = {"title": pages["title"], "credit": pages["credit"], "binaries_url": cfg.catalogues.get("binaries"),
+              "data_date": newest[:10] if newest else "", "pipeline": pipeline[0]}
     cards = []
     n_images = n_spectra = 0
     pns = con.execute("SELECT * FROM pn WHERE pn_id IN (SELECT pn_id FROM product) ORDER BY name").fetchall()

@@ -21,6 +21,7 @@ was tested" and "Known limits".
 | Problems | | messages with cause and remedy, and where the logs are |
 
 Both are in `docs/` as PDF, with the overview diagram below as their second page.
+`PUBLISHING.md` says how the POPIPlaN catalogue is published and who updates which part.
 
 ![What each step needs from outside, what a call of it does, and where it stores](docs/architecture.svg)
 
@@ -199,11 +200,15 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 `popiplan site` writes static HTML into `site/`: an index with a colour thumbnail per PN
 (search, filter, sort) and one page per PN with the catalogue data, the images, the
 spectra with their plots, and the list of raw frames with the outcome for each.
-The heading of the index is `title` under `[pages]` in `config.toml`.
-`site/products` is a link to `data/products`. To publish, copy with the link followed
-(`rsync -aL site/ host:path/`). The pages and the products can also be published in
-different places: give the address of the products as `products_url` under `[pages]`, and
-the pages point there.
+The heading of the index is `title` under `[pages]` in `config.toml`, and the authors named
+in the footer are `credit`.
+
+The pages hold no data. With `products_url` set, as it is in `config.toml`, every picture
+and every file link is a full address under it, and `site/` is all there is to publish as
+pages. With `products_url` empty, the pages reach the products through the link
+`site/products`, for a site that is complete on one disk (`rsync -aL site/ host:path/`
+copies it with the link followed). `PUBLISHING.md` says where the pages and the products of
+POPIPlaN are published and how to update them.
 
 ## What was tested
 
@@ -289,3 +294,11 @@ about 5 hours of reduction.
   On 2026-12-17 the CDS was down for the second day: SIMBAD came from `simbad.harvard.edu`,
   VizieR from `vizier.idia.ac.za`. If no site answers, the tables fetched earlier are kept.
   The addresses are in `config.toml`.
+
+## Licence and credit
+
+The code is under the MIT licence (`LICENSE`). The catalogue, that is the pages, the
+database and the reduced images and spectra, is licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); credit it as Boffin, H.M.J. &
+Vinther, J. The raw frames come from the ESO Science Archive Facility, and the footer of
+the pages names the catalogues and lists that the tool draws on.

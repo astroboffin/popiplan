@@ -75,6 +75,7 @@ keep_intermediate = false
 
 [pages]
 title = "POPIPlaN"       # heading of the main page
-# Address of the product files when they are published apart from the pages, for example
-# "https://etc.eso.org/popiplan/products/". Empty: the pages reach them through site/products.
-products_url = ""
+credit = "Boffin, H.M.J. & Vinther, J."   # authors of the catalogue, named in the footer with its licence
+# Address of the product files when they are published apart from the pages.
+# Empty: the pages reach them through site/products, for a site that is complete on one disk.
+products_url = "https://etc.eso.org/popiplan/products/"
