@@ -190,6 +190,7 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 | `job` | every recipe run and its outcome |
 | `frame_status` | outcome of `images` and `spectra` for each frame, with the reason for a failure |
 | `product` | what the site links to |
+| `run_info` | the pipeline version of the last reduction, for the footer of the pages |
 
 `fors-atlas status` prints a summary of these; `--all` gives it for the whole selection.
 

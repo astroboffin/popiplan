@@ -141,6 +141,10 @@ def links_of(pn):
 
 def run(cfg, con):
     env = Environment(loader=PackageLoader("fors_atlas"), autoescape=select_autoescape())
+    pipeline = con.execute("SELECT value FROM run_info WHERE key='pipeline'").fetchone()
+    if not pipeline:
+        raise SystemExit("the database does not say which pipeline version reduced the data: "
+                         "run 'fors-atlas spectra' once where the pipeline is installed")
     site = cfg.site
     pages = cfg.pages
     (site / "pn").mkdir(parents=True, exist_ok=True)
@@ -162,10 +166,9 @@ def run(cfg, con):
         """Address of the product tree for a page from which root leads to the top of the site."""
         return f"{elsewhere}/" if elsewhere else f"{root}products/"
 
-    libs = sorted(cfg.pipeline.glob("lib*/esopipes-plugins/fors-*"))
-    common = {"binaries_url": cfg.catalogues.get("binaries"),
+    common = {"title": pages["title"], "binaries_url": cfg.catalogues.get("binaries"),
               "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-              "pipeline": libs[-1].name.split("-", 1)[1] if libs else ""}
+              "pipeline": pipeline[0]}
     cards = []
     n_images = n_spectra = 0
     pns = con.execute("SELECT * FROM pn WHERE pn_id IN (SELECT pn_id FROM product) ORDER BY name").fetchall()
@@ -228,7 +231,7 @@ def run(cfg, con):
             "search": " ".join("".join(name.split()) for name in [pn["name"], pn["png"]] + idents).lower(),
         })
     index = env.get_template("index.html").render(
-        root="", products=products_address(""), title=pages["title"], pns=cards,
+        root="", products=products_address(""), pns=cards,
         n_images=n_images, n_spectra=n_spectra,
         n_selected=con.execute("SELECT count(*) FROM pn").fetchone()[0], **common)
     (site / "index.html").write_text(index)

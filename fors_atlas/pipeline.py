@@ -85,6 +85,10 @@ class Pipeline:
         if not found:
             raise SystemExit(f"no FORS pipeline in {cfg.pipeline}: run install/install_fors_kit.sh")
         self.esorex, self.recipe_dir, self.env = found
+        # the folder of the recipes is named fors-<version>
+        con.execute("INSERT OR REPLACE INTO run_info(key, value) VALUES ('pipeline', ?)",
+                    (self.recipe_dir.name.split("-", 1)[1],))
+        con.commit()
 
     def outdir(self, job):
         return self.cfg.reduced / job.recipe / job.key

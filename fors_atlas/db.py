@@ -64,6 +64,8 @@ CREATE TABLE IF NOT EXISTS product(
     path TEXT UNIQUE, instrument TEXT, setup TEXT, chip TEXT, exptime REAL, n_frames INTEGER,
     date_obs TEXT, prog_ids TEXT, dp_ids TEXT, meta TEXT, updated TEXT);
 CREATE INDEX IF NOT EXISTS product_pn ON product(pn_id);
+-- facts about the reduction that the pages state; the pages are also made where no pipeline is installed
+CREATE TABLE IF NOT EXISTS run_info(key TEXT PRIMARY KEY, value TEXT);
 """
 
 

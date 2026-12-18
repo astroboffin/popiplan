@@ -196,6 +196,7 @@ for each step, the reasons for failures with their counts.
 |---|---|---|
 | `catalogues: SIMBAD: no site answered (...)` | SIMBAD is down or overloaded at every site | Nothing is lost: the earlier tables stay. Run the step again later. A new installation needs the tables once; they can be copied from another installation's `data/cache`. |
 | `no table found at ...` | the binary list page has changed | see "When the binary list changes its layout" |
+| `the database does not say which pipeline version reduced the data` | `site` was run on a database whose reduction steps ran with an earlier version of the tool | run `F spectra` once where the pipeline is installed; it records the version even when nothing is left to reduce |
 | `no FORS pipeline in ...` | the pipeline is not built, or `pipeline` in `config.toml` points elsewhere | `install/install_fors_kit.sh`, then `install/check.sh` |
 | `configure: error: No LIBCURL available` in the build | the curl development files are missing | install them (`libcurl-devel` on Red Hat and Fedora, `libcurl4-openssl-dev` on Ubuntu), remove `sw/fors`, build again |
 | `CPL header files found ... Will not continue` in the build | an earlier build is in `sw/fors` | remove `sw/fors`, build again |
