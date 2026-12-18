@@ -5,10 +5,33 @@ from .db import usable
 from .download import target_dir, wanted
 
 
+# instrument mode of the frames each reduction step handles
+MODES = {"images": "IMG", "spectra": "LSS"}
+
+
 def table(rows, header):
     widths = [max(len(str(r[i])) for r in [header] + rows) for i in range(len(header))]
     for r in [header] + rows:
         print("  " + "  ".join(str(c).ljust(w) for c, w in zip(r, widths)).rstrip())
+
+
+def reduction(con, step, used, pn_ids):
+    """What a reduction step has made of its frames so far, with the most frequent reasons."""
+    marks = ",".join("?" * len(pn_ids))
+    rows = con.execute(
+        f"SELECT s.dp_id, s.status, s.message FROM frame_status s JOIN frame f USING(dp_id) "
+        f"WHERE s.step=? AND f.pn_id IN ({marks})", (step, *pn_ids)).fetchall()
+    handled = {r["dp_id"] for r in rows}
+    todo = sum(1 for f in used if f["ins_mode"] == MODES[step] and f["dp_id"] not in handled)
+    if not rows and not todo:
+        return
+    status = Counter(r["status"] for r in rows)
+    print(f"\n{step}: " + ", ".join([f"{k} {v}" for k, v in sorted(status.items())]
+                                    + ([f"not yet handled {todo}"] if todo else [])))
+    problems = Counter(r["message"] for r in rows if r["status"] != "ok")
+    problems.update(r["message"] for r in rows if r["status"] == "ok" and "header only" in r["message"])
+    for message, n in problems.most_common(12):
+        print(f"  {n:5d}  {message[:130]}")
 
 
 def run(cfg, con, pn_ids):
@@ -54,18 +77,8 @@ def run(cfg, con, pn_ids):
         for f in absent:
             print(f"  {target_dir(cfg, f['dp_id']).relative_to(cfg.data)}/{f['dp_id']}.fits.Z")
 
-    for step in ("images", "spectra"):
-        rows = con.execute(
-            f"SELECT s.status, s.message FROM frame_status s JOIN frame f USING(dp_id) "
-            f"WHERE s.step=? AND f.pn_id IN ({marks})", (step, *pn_ids)).fetchall()
-        if not rows:
-            continue
-        status = Counter(r["status"] for r in rows)
-        print(f"\n{step}: " + ", ".join(f"{k} {v}" for k, v in sorted(status.items())))
-        problems = Counter(r["message"] for r in rows if r["status"] != "ok")
-        problems.update(r["message"] for r in rows if r["status"] == "ok" and "header only" in r["message"])
-        for message, n in problems.most_common(12):
-            print(f"  {n:5d}  {message[:130]}")
+    for step in MODES:
+        reduction(con, step, used, pn_ids)
     products = Counter(r[0] for r in con.execute(
         f"SELECT kind FROM product WHERE pn_id IN ({marks})", pn_ids))
     if products:

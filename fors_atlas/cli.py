@@ -53,6 +53,8 @@ def main():
     parser.add_argument("--retry", action="store_true",
                         help="reduce again what was reduced or has failed before")
     args = parser.parse_args()
+    # a step may run for hours with its output in a file: there each line should appear when it is printed
+    sys.stdout.reconfigure(line_buffering=True)
     cfg = Config.load(args.config)
 
     if args.step == "frames":
@@ -77,11 +79,25 @@ def main():
     if args.step == "download":
         return download.run(cfg, con, frames)
     if args.step in ("images", "spectra"):
-        from . import images, spectra
+        from . import images, spectra, status
+        from .guard import Guard
+        from .pipeline import Pipeline
         module = images if args.step == "images" else spectra
+        pipe, guard = Pipeline(cfg, con, args.retry), Guard(cfg, con, args.step)
         # in batches, so that the intermediate files of one batch are gone before the next starts
         for start in range(0, len(pn_ids), cfg.batch):
-            module.run(cfg, con, pn_ids[start:start + cfg.batch], args.retry)
+            batch = pn_ids[start:start + cfg.batch]
+            try:
+                with guard.batch(f"PNe {start + 1} to {start + len(batch)} of {len(pn_ids)}"):
+                    module.run(cfg, con, pipe, guard, batch, args.retry)
+            finally:
+                if not cfg.keep_intermediate:
+                    pipe.cleanup()
+        status.reduction(con, args.step, frames, pn_ids)
+        if guard.errors:
+            print(f"\n{guard.errors} error(s) of the tool itself, with tracebacks in {guard.log}. "
+                  f"The next 'fors-atlas {args.step}' takes the frames concerned up again.")
+            return 1
         return None
     if args.step == "phase3":
         from . import phase3

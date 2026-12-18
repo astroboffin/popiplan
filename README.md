@@ -85,6 +85,10 @@ Which PNe a command works on:
 Every step can be repeated. It skips what is done: association and download by file,
 spectra by frame, imaging by PN. `--retry` reduces again, including what failed.
 
+If the tool's own code fails on a frame or a PN, `images` and `spectra` go on with the
+rest, give these frames the status `error` and end with exit code 1. The next call takes
+them up again; `status` shows them and how many frames a step has not handled yet.
+
 For the full run: empty `targets` (or use `--all`), then `assoc`, `status`, `download`,
 `images`, `spectra`, `phase3`, `site`.
 

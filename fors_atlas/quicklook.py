@@ -35,14 +35,22 @@ def extracted_object(pn, products, flux):
         row, position = int(table[f"row_{i}"][0]), float(table[f"object_{i}"][0])
         if row < 0 or row >= len(spectra) or position <= 0:
             continue
-        sep = target.separation(SkyCoord(table[f"ra_{i}"][0] * u.deg, table[f"dec_{i}"][0] * u.deg)).arcsec
+        ra, dec = float(table[f"ra_{i}"][0]), float(table[f"dec_{i}"][0])
+        # the recipe converts with the WCS of the raw frame, and some raw frames carry pixel axes instead of
+        # the sky: then these columns hold pixel numbers
+        on_sky = 0 <= ra <= 360 and -90 <= dec <= 90
+        sep = target.separation(SkyCoord(ra * u.deg, dec * u.deg)).arcsec if on_sky else None
         found.append((sep, float(np.nanmedian(spectra[row])), spectra[row], position))
     if not found:
         return None
-    nearest = min(found, key=lambda o: o[0])
-    if nearest[0] <= NEAR_TARGET:
-        return nearest[2], f"extracted object {nearest[0]:.1f}″ from the catalogue position", nearest[3]
+    located = [o for o in found if o[0] is not None]
+    if located:
+        nearest = min(located, key=lambda o: o[0])
+        if nearest[0] <= NEAR_TARGET:
+            return nearest[2], f"extracted object {nearest[0]:.1f}″ from the catalogue position", nearest[3]
     brightest = max(found, key=lambda o: o[1])
+    if brightest[0] is None:
+        return brightest[2], "brightest extracted object; the frame gives no position on the sky for it", brightest[3]
     return brightest[2], f"brightest extracted object, {brightest[0]:.0f}″ from the catalogue position", brightest[3]
 
 

@@ -12,7 +12,7 @@ from collections import defaultdict
 
 from . import astrometry, colour, stack
 from .db import frames_of, processed, set_status
-from .pipeline import Job, Pipeline, detector_setup, read_header
+from .pipeline import Job, detector_setup, read_header
 from .tree import branches, files_of
 
 STEP = "images"
@@ -47,8 +47,7 @@ def bias_job(headers, node, setup):
     return Job("fors_bias", "master bias", [(p, "BIAS") for p in files])
 
 
-def run(cfg, con, pn_ids, retry):
-    pipe = Pipeline(cfg, con, retry)
+def run(cfg, con, pipe, guard, pn_ids, retry):
     headers = Headers(cfg, con)
     frames = frames_of(cfg, con, pn_ids, "IMG")
     if not retry:
@@ -131,14 +130,13 @@ def run(cfg, con, pn_ids, retry):
     for pn_id, chips in by_pn.items():
         pn = con.execute("SELECT * FROM pn WHERE pn_id=?", (pn_id,)).fetchone()
         print(f"  {pn['name']}: {len(chips)} chip images")
-        solved = astrometry.solve(cfg, pn, chips)
-        for p in chips:
-            if p["frame"]["dp_id"] in solved:
-                set_status(con, p["frame"]["dp_id"], STEP, "ok", solved[p["frame"]["dp_id"]])
-            else:
-                set_status(con, p["frame"]["dp_id"], STEP, "failed", "no astrometric solution")
-        stacks = stack.run(cfg, con, pn, [p for p in chips if p["frame"]["dp_id"] in solved])
-        colour.run(cfg, con, pn, stacks)
-        con.commit()
-    if not cfg.keep_intermediate:
-        pipe.cleanup()
+        # the image products of a PN lie directly in its folder, the spectra in a folder below it
+        with guard.unit(pn["name"], [p["frame"]["dp_id"] for p in chips], cfg.products / pn["slug"], pn["slug"] + "_*"):
+            solved = astrometry.solve(cfg, pn, chips)
+            for p in chips:
+                if p["frame"]["dp_id"] in solved:
+                    set_status(con, p["frame"]["dp_id"], STEP, "ok", solved[p["frame"]["dp_id"]])
+                else:
+                    set_status(con, p["frame"]["dp_id"], STEP, "failed", "no astrometric solution")
+            stacks = stack.run(cfg, con, pn, [p for p in chips if p["frame"]["dp_id"] in solved])
+            colour.run(cfg, con, pn, stacks)

@@ -28,11 +28,15 @@ its results and what an outage of each outside service stops.
 | `phase3` | ESO archive, once | matches ESO's spectra to the frames | ESO's list |
 | `site` | nothing | writes all pages | nothing |
 
-Three rules follow from this and make maintenance safe:
+Four rules follow from this and make maintenance safe:
 
 - **A step never redoes finished work unasked.** `--retry` makes `images` and `spectra`
-  reduce again, including what failed or was skipped. `--pn NAME` limits the steps from
+  reduce again, including what failed or was skipped. Without it they take up the frames
+  that are not handled yet, `waiting` or in `error`. `--pn NAME` limits the steps from
   `assoc` on to one PN.
+- **An error in the tool's own code costs one frame or one PN, not the step.** The frames
+  concerned get the status `error`, the traceback goes to `data/errors.log`, the step goes
+  on and ends with exit code 1. After 20 such errors in a row it stops.
 - **`match` can always be run again.** It rewrites the tables of PNe, frames and binary
   entries from the stored lists and leaves the outcome of the reduction and the products
   alone.
@@ -109,6 +113,7 @@ Delete `data/cache/gaia/<name of the PN page>_*.csv` and reduce its images again
 | Stacking, sky level, cosmic-ray rejection | `stack.py` |
 | Colours, stretch, size of the cut-out | `colour.py` |
 | Recipes and their parameters, spectra | `spectra.py`; the plot is in `quicklook.py` |
+| What happens when the tool's own code fails on a frame or a PN | `guard.py` |
 | What a PN page says | `website.py` (`facts_of`, `binary_facts`) and `templates/pn.html` |
 | The index: columns, tags, filters, sort orders | `templates/index.html`, `static/index.js`, `static/style.css` |
 | The binary list: which of its tables count, and as what | `binaries.py` (`SECTIONS`, `LEFT_OUT`) |
@@ -175,6 +180,9 @@ for each step, the reasons for failures with their counts.
 - To look at the images and tables a job made, set `keep_intermediate = true` in
   `config.toml` and reduce that PN again: otherwise they are deleted after each batch.
 
+- Errors of the tool's own code, each with the frame or PN and the traceback, are in
+  `data/errors.log`.
+
 **Messages and what they mean**
 
 | Message | Cause | What to do |
@@ -191,7 +199,10 @@ for each step, the reasons for failures with their counts.
 | `fors_img_basic_science: Input data do not match` | flat field and science frame differ in size | the same: seen with FORS1 imaging of 2007 |
 | `astrometry from the header only` | too few stars matched Gaia | the stack of that PN may be offset; look at the image |
 | `database is locked` | two steps wrote at the same moment for too long | run the step again; do not run `images` and `spectra` at the same time |
-| `images` stops with an error about `gea.esac.esa.int` | the Gaia archive did not answer | run `F images` again later; finished PNe are not redone |
+| frame status `error`, and `N error(s) of the tool itself` at the end of a step | the tool's own code failed on that frame or PN, for example on a header value it did not expect | read the traceback in `data/errors.log`; once the cause is corrected, the step run again takes these frames up without `--retry` |
+| frame status `error` that names `gea.esac.esa.int` | the Gaia archive did not answer | run `F images` again later; these PNe are taken up again |
+| `stopped after 20 errors in a row` | the cause is probably not in the data: disk full, the Gaia archive down, the pipeline gone | remove the cause and run the step again |
+| `not yet handled N` in `F status` | the step has not reached these frames: it has not run, was interrupted, or met an error while planning their PNe | run the step again |
 | `differs` in `install/check.sh` | a library version is not the tested one | usually harmless; `uv sync` restores the tested versions |
 
 **Python version.** `uv sync` takes the newest Python it is allowed, which may be newer
@@ -222,7 +233,8 @@ scripts that are not part of it.
 
 - **FORS1 imaging has not worked yet.** The only FORS1 imaging target of the test set
   fails entirely, for reasons in the archive's calibration lists.
-- **The image step stops when the Gaia archive is down.** It does not skip the PN.
+- **When the Gaia archive is down, the PNe of the image step end in `error`.** After 20
+  in a row the step stops. A later call takes them up again.
 - **The list of spectra reduced by ESO is fetched once.** Delete
   `data/cache/phase3_spectra.csv` to refresh it.
 - **SIMBAD objects without coordinates have no identifiers in the table.** There were 65

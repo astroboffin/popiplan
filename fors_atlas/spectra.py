@@ -13,7 +13,7 @@ from astropy.io import fits
 from . import quicklook
 from .db import frames_of, now, processed, set_status
 from .images import Headers, bias_job
-from .pipeline import Job, Pipeline, detector_setup
+from .pipeline import Job, detector_setup
 from .tree import branches, files_of, static_file
 
 STEP = "spectra"
@@ -80,10 +80,14 @@ def standard_plan(headers, tree):
     return None
 
 
+def place(cfg, pn, frame):
+    """Folder for the products of a frame, and what their file names start with."""
+    return cfg.products / pn["slug"] / "spectra", f"{pn['slug']}_{frame['dp_id'].replace(':', '_')}"
+
+
 def export(cfg, con, pn, frame, products, info):
     """Copy the products the site offers into the product tree and register them."""
-    stem = f"{pn['slug']}_{frame['dp_id'].replace(':', '_')}"
-    folder = cfg.products / pn["slug"] / "spectra"
+    folder, stem = place(cfg, pn, frame)
     folder.mkdir(parents=True, exist_ok=True)
     setup = " ".join(x for x in (frame["grism"], frame["filter"], frame["slit"]) if x)
     written = {}
@@ -117,8 +121,7 @@ def export(cfg, con, pn, frame, products, info):
          json.dumps(info), now()))
 
 
-def run(cfg, con, pn_ids, retry):
-    pipe = Pipeline(cfg, con, retry)
+def run(cfg, con, pipe, guard, pn_ids, retry):
     headers = Headers(cfg, con)
     frames = frames_of(cfg, con, pn_ids, "LSS")
     if not retry:
@@ -204,25 +207,25 @@ def run(cfg, con, pn_ids, retry):
             continue
         products = science[p["science"].key]
         pn = con.execute("SELECT * FROM pn WHERE pn_id=?", (p["frame"]["pn_id"],)).fetchone()
-        with fits.open(products["MAPPED_ALL_SCI_LSS"]) as hdul:
-            head = hdul[0].header
-            # the rectified frame is padded with zeros beyond the wavelengths the detector recorded
-            covered = np.nonzero(np.any(hdul[0].data != 0, axis=0))[0]
-        first, last = (covered[0], covered[-1]) if covered.size else (0, head["NAXIS1"] - 1)
-        flux = p["flux"] if "MAPPED_FLUX_SCI_LSS" in products else None
-        info = {
-            "wave_min": round(head["CRVAL1"] + head["CD1_1"] * float(first), 1),
-            "wave_max": round(head["CRVAL1"] + head["CD1_1"] * float(last), 1),
-            # the pipeline gives the rms of the arc fit in nm
-            "dispersion": head["CD1_1"], "arc_rms_angstrom": round(10 * p["wave"].get("ESO QC SLIT0 LAMRMS", np.nan), 3),
-            "arc_lines": p["wave"].get("ESO QC N_LIN_AV"), "flux_calibration": flux,
-            "image_quality": head.get("ESO QC IQ"),
-        }
-        export(cfg, con, pn, p["frame"], products, info)
-        note = f"flux calibration: {flux}" if flux else "not flux-calibrated"
-        set_status(con, dp_id, STEP, "ok", f"{note}; arc fit rms {info['arc_rms_angstrom']} A")
-        # frame by frame: a long transaction would lock out a step running at the same time
-        con.commit()
+        folder, stem = place(cfg, pn, p["frame"])
+        # the guard commits frame by frame: a long transaction would lock out a step running at the same time
+        with guard.unit(dp_id, [dp_id], folder, stem + "*"):
+            with fits.open(products["MAPPED_ALL_SCI_LSS"]) as hdul:
+                head = hdul[0].header
+                # the rectified frame is padded with zeros beyond the wavelengths the detector recorded
+                covered = np.nonzero(np.any(hdul[0].data != 0, axis=0))[0]
+            first, last = (covered[0], covered[-1]) if covered.size else (0, head["NAXIS1"] - 1)
+            flux = p["flux"] if "MAPPED_FLUX_SCI_LSS" in products else None
+            info = {
+                "wave_min": round(head["CRVAL1"] + head["CD1_1"] * float(first), 1),
+                "wave_max": round(head["CRVAL1"] + head["CD1_1"] * float(last), 1),
+                # the pipeline gives the rms of the arc fit in nm
+                "dispersion": head["CD1_1"],
+                "arc_rms_angstrom": round(10 * p["wave"].get("ESO QC SLIT0 LAMRMS", np.nan), 3),
+                "arc_lines": p["wave"].get("ESO QC N_LIN_AV"), "flux_calibration": flux,
+                "image_quality": head.get("ESO QC IQ"),
+            }
+            export(cfg, con, pn, p["frame"], products, info)
+            note = f"flux calibration: {flux}" if flux else "not flux-calibrated"
+            set_status(con, dp_id, STEP, "ok", f"{note}; arc fit rms {info['arc_rms_angstrom']} A")
     con.commit()
-    if not cfg.keep_intermediate:
-        pipe.cleanup()

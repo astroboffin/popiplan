@@ -109,8 +109,9 @@ def frames_of(cfg, con, pn_ids, mode):
 def processed(con, step):
     """dp_ids that a step has dealt with before.
 
-    "waiting" frames lacked their file or their calibration list and are looked at
-    again; "skipped" and "failed" ones are only redone on request.
+    "waiting" frames lacked their file or their calibration list, and "error" frames
+    met an error of the tool itself (guard.py): both are looked at again. "skipped"
+    and "failed" ones are only redone on request.
     """
     return {r[0] for r in con.execute(
-        "SELECT dp_id FROM frame_status WHERE step=? AND status != 'waiting'", (step,))}
+        "SELECT dp_id FROM frame_status WHERE step=? AND status NOT IN ('waiting', 'error')", (step,))}
