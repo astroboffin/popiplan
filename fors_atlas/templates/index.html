@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}FORS images and spectra of planetary nebulae{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 {% block body %}
 <header>
-<h1>FORS images and spectra of planetary nebulae</h1>
+<h1>{{ title }}</h1>
 <p class="lead">{{ pns|length }} planetary nebulae with reduced VLT/FORS data from the ESO archive:
 {{ n_images }} stacked images and {{ n_spectra }} long-slit spectra. POPIPlaN survey targets are marked.</p>
 <p class="note">The database holds {{ n_selected }} nebulae with archive frames in scope;
@@ -35,7 +35,7 @@
    data-images="{{ 1 if pn.filters else 0 }}" data-spectra="{{ 1 if pn.n_spectra else 0 }}"
    data-popiplan="{{ pn.in_popiplan }}" data-binary="{{ 1 if pn.binary else 0 }}" data-ra="{{ pn.ra }}" data-size="{{ pn.diameter or 0 }}"
    data-nspectra="{{ pn.n_spectra }}" data-first="{{ pn.first }}" data-last="{{ pn.last }}">
-  {% if pn.thumb %}<span class="mini"><img src="products/{{ pn.thumb }}" alt="Colour image of {{ pn.name }}" loading="lazy"><img class="big" src="products/{{ pn.thumb }}" alt="" loading="lazy"></span>
+  {% if pn.thumb %}<span class="mini"><img src="{{ products }}{{ pn.thumb }}" alt="Colour image of {{ pn.name }}" loading="lazy"><img class="big" src="{{ products }}{{ pn.thumb }}" alt="" loading="lazy"></span>
   {% else %}<span class="mini" title="no image, spectra only"></span>{% endif %}
   <div class="body">
     <div class="name">{{ pn.name }}</div>

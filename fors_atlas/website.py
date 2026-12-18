@@ -142,15 +142,25 @@ def links_of(pn):
 def run(cfg, con):
     env = Environment(loader=PackageLoader("fors_atlas"), autoescape=select_autoescape())
     site = cfg.site
+    pages = cfg.pages
     (site / "pn").mkdir(parents=True, exist_ok=True)
     static = site / "static"
     static.mkdir(exist_ok=True)
     for name in ("style.css", "index.js"):
         shutil.copyfile(resources.files("fors_atlas") / "static" / name, static / name)
-    # the product tree is linked, not copied
+    elsewhere = pages["products_url"].rstrip("/")
     link = site / "products"
-    if not link.exists():
+    if elsewhere:
+        # pages that are published apart from the products must not carry the link along
+        if link.is_symlink():
+            link.unlink()
+    elif not link.exists():
+        # the product tree is linked, not copied
         link.symlink_to(os.path.relpath(cfg.products, site), target_is_directory=True)
+
+    def products_address(root):
+        """Address of the product tree for a page from which root leads to the top of the site."""
+        return f"{elsewhere}/" if elsewhere else f"{root}products/"
 
     libs = sorted(cfg.pipeline.glob("lib*/esopipes-plugins/fors-*"))
     common = {"binaries_url": cfg.catalogues.get("binaries"),
@@ -192,7 +202,8 @@ def run(cfg, con):
         binaries = con.execute(
             "SELECT * FROM pn_binary WHERE pn_id=? ORDER BY certain DESC, name", (pn["pn_id"],)).fetchall()
         page = env.get_template("pn.html").render(
-            root="../", pn=pn, facts=facts_of(pn, idents) + binary_facts(pn, binaries), links=links_of(pn),
+            root="../", products=products_address("../"), pn=pn,
+            facts=facts_of(pn, idents) + binary_facts(pn, binaries), links=links_of(pn),
             binary_list=binaries[0]["updated"] if binaries else None, images=images, spectra=spectra,
             colour=products["colour"][0] if products["colour"] else None,
             field=products["field"][0] if products["field"] else None, frames=frames,
@@ -217,7 +228,8 @@ def run(cfg, con):
             "search": " ".join("".join(name.split()) for name in [pn["name"], pn["png"]] + idents).lower(),
         })
     index = env.get_template("index.html").render(
-        root="", pns=cards, n_images=n_images, n_spectra=n_spectra,
+        root="", products=products_address(""), title=pages["title"], pns=cards,
+        n_images=n_images, n_spectra=n_spectra,
         n_selected=con.execute("SELECT count(*) FROM pn").fetchone()[0], **common)
     (site / "index.html").write_text(index)
     print(f"site: {len(cards)} nebulae, {n_images} images, {n_spectra} spectra in {site}")

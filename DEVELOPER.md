@@ -102,12 +102,19 @@ Delete `data/cache/gaia/<name of the PN page>_*.csv` and reduce its images again
 `site/products` is a link to `data/products`. Copy with the link followed:
 `rsync -aL site/ host:path/`, or pack with `tar -chzf site.tar.gz site`.
 
+The pages take a few MB and the products tens of GB, so they can go to different places.
+Set `products_url` under `[pages]` in `config.toml` to the address the products will have
+and run `F site`: the pages then point there, and `site/` holds no link to the products.
+Publish `site/` as the pages and `data/products/` at that address. Update both together
+after a new reduction, because the pages link to the product files by name.
+
 ## Where to change things
 
 | To change | Look in |
 |---|---|
 | Which frames belong to which PN; the radii of 8', 4' and 2' | `match.py` (the rules are in its first lines) |
 | Addresses of the services and their mirrors | `config.toml`, sections `archive` and `catalogues` |
+| Heading of the main page; address of the products when they are published apart from the pages | `config.toml`, section `pages` |
 | Recipes and their parameters, images | `images.py` |
 | Astrometry against Gaia | `astrometry.py` |
 | Stacking, sky level, cosmic-ray rejection | `stack.py` |

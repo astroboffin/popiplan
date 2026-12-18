@@ -198,8 +198,11 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 `fors-atlas site` writes static HTML into `site/`: an index with a colour thumbnail per PN
 (search, filter, sort) and one page per PN with the catalogue data, the images, the
 spectra with their plots, and the list of raw frames with the outcome for each.
+The heading of the index is `title` under `[pages]` in `config.toml`.
 `site/products` is a link to `data/products`. To publish, copy with the link followed
-(`rsync -aL site/ host:path/`).
+(`rsync -aL site/ host:path/`). The pages and the products can also be published in
+different places: give the address of the products as `products_url` under `[pages]`, and
+the pages point there.
 
 ## What was tested
 

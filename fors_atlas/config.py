@@ -71,6 +71,10 @@ class Config:
         return self.raw["catalogues"]
 
     @property
+    def pages(self):
+        return self.raw["pages"]
+
+    @property
     def jobs(self):
         return int(self.raw["reduce"]["jobs"])
 
