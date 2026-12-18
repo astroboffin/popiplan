@@ -19,7 +19,7 @@ class Guard:
     """
 
     def __init__(self, cfg, con, step):
-        self.con, self.step = con, step
+        self.cfg, self.con, self.step = cfg, con, step
         self.log = cfg.data / "errors.log"
         self.errors = 0
         self.in_a_row = 0
@@ -27,7 +27,7 @@ class Guard:
     def _record(self, label, dp_ids, exc):
         text = f"{type(exc).__name__}: {exc}"
         for dp_id in dp_ids:
-            set_status(self.con, dp_id, self.step, "error", f"{label}: {text}")
+            set_status(self.con, dp_id, self.step, "error", f"{label}: {self.cfg.below_data(text)}")
         self.con.commit()
         with open(self.log, "a") as log:
             log.write(f"{now()} {self.step}: {label}\n{''.join(traceback.format_exception(exc))}\n")

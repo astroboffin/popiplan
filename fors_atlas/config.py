@@ -58,6 +58,14 @@ class Config:
     def work(self):
         return self.data / "work"
 
+    def below_data(self, text):
+        """The text with the paths under the data directory written relative to it.
+
+        Recipes and Python errors name files by their full path, and their messages
+        go into the database and onto the pages.
+        """
+        return text.replace(f"{self.data}/", "")
+
     @property
     def scope(self):
         return self.raw["scope"]

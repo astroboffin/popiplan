@@ -160,15 +160,16 @@ class Pipeline:
         done = {}
         with ThreadPoolExecutor(self.cfg.jobs) as pool:
             for job, info in pool.map(self._execute, unique.values()):
+                message = self.cfg.below_data(info["message"])
                 self.con.execute(
                     "INSERT OR REPLACE INTO job(key, recipe, label, status, message, outdir, seconds, updated) "
                     "VALUES (?,?,?,?,?,?,?,?)",
-                    (job.key, job.recipe, job.label, info["status"], info["message"],
+                    (job.key, job.recipe, job.label, info["status"], message,
                      str(self.outdir(job).relative_to(self.cfg.data)), info.get("seconds"), now()))
                 if info["status"] == "ok":
                     done[job.key] = {catg: self.outdir(job) / name for catg, name in info["products"].items()}
                 else:
-                    self.failed[job.key] = info["message"]
+                    self.failed[job.key] = message
         self.con.commit()
         n_bad = len(unique) - len(done)
         if unique:
