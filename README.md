@@ -184,6 +184,7 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 |---|---|
 | `pn`, `pn_ident` | one row per PN: position, SIMBAD, MASH and Gaia data; all names |
 | `pn_binary` | entries of the list of binary central stars that belong to a PN |
+| `pn_number` | the catalogue number of each PN on the pages, given once and never changed |
 | `frame` | selected raw science frames, one per chip, with class and PN |
 | `programme` | titles and investigators |
 | `assoc`, `assoc_file` | calibration tree of each frame, completeness |
@@ -201,9 +202,11 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 (search, filter, sort) and one page per PN with the catalogue data, the images, the
 spectra with their plots, and the list of raw frames with the outcome for each.
 The heading of the index is `title` under `[pages]` in `config.toml`, and the authors named
-in the footer are `credit`. The index lists the nebulae in order of right ascension and
-numbers them in that order; the page of a nebula shows its number too. The numbers belong
-to one state of the catalogue: when a nebula is added, those after it move up by one.
+in the footer are `credit`. The index lists the nebulae in order of right ascension, each
+with its catalogue number; the page of a nebula shows the number too. A number is given
+once and kept in the database (table `pn_number`). The nebulae of the first catalogue are
+numbered in order of right ascension; a nebula added later gets the next free number, so
+it stands in the list at its right ascension with a number from the end.
 
 The pages hold no data. With `products_url` set, as it is in `config.toml`, every picture
 and every file link is a full address under it, and `site/` is all there is to publish as

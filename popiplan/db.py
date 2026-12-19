@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS pn_binary(
     pn_id INTEGER REFERENCES pn, name TEXT, kind TEXT, certain INTEGER, flag TEXT, period TEXT,
     phot_type TEXT, spectroscopy TEXT, note TEXT, refs TEXT, updated TEXT, sep_arcsec REAL);
 CREATE INDEX IF NOT EXISTS pn_binary_pn ON pn_binary(pn_id);
+-- catalogue number of a nebula, given once and quoted outside the catalogue. By slug and not
+-- by pn_id: the row of a nebula left without frames and products is deleted from pn, and the
+-- nebula gets its number back if it returns.
+CREATE TABLE IF NOT EXISTS pn_number(slug TEXT PRIMARY KEY, number INTEGER NOT NULL UNIQUE);
 
 -- selected raw science frames (one file per chip)
 CREATE TABLE IF NOT EXISTS frame(

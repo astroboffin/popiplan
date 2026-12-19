@@ -138,6 +138,24 @@ def links_of(pn):
     return links
 
 
+def number_new(con):
+    """Give a catalogue number to each nebula that is on the pages for the first time.
+
+    A number is never changed or given again, because it is quoted outside the catalogue.
+    The nebulae that are new in one call follow the highest number so far, among
+    themselves in the order of right ascension.
+    """
+    last = con.execute("SELECT coalesce(max(number), 0) FROM pn_number").fetchone()[0]
+    new = con.execute(
+        "SELECT slug FROM pn WHERE pn_id IN (SELECT pn_id FROM product) "
+        "AND slug NOT IN (SELECT slug FROM pn_number) ORDER BY ra, dec, name").fetchall()
+    con.executemany("INSERT INTO pn_number(slug, number) VALUES (?,?)",
+                    [(r["slug"], number) for number, r in enumerate(new, start=last + 1)])
+    con.commit()
+    if new:
+        print(f"site: {len(new)} nebulae numbered {last + 1} to {last + len(new)}")
+
+
 def run(cfg, con):
     env = Environment(loader=PackageLoader("popiplan"), autoescape=select_autoescape())
     pipeline = con.execute("SELECT value FROM run_info WHERE key='pipeline'").fetchone()
@@ -171,10 +189,13 @@ def run(cfg, con):
               "data_date": newest[:10] if newest else "", "pipeline": pipeline[0]}
     cards = []
     n_images = n_spectra = 0
-    # the catalogue runs in right ascension, and the number of a nebula is its place in that order
+    number_new(con)
+    # the catalogue runs in right ascension; the numbers do too, except for nebulae added later
     pns = con.execute(
-        "SELECT * FROM pn WHERE pn_id IN (SELECT pn_id FROM product) ORDER BY ra, dec, name").fetchall()
-    for number, pn in enumerate(pns, start=1):
+        "SELECT pn.*, pn_number.number FROM pn JOIN pn_number USING (slug) "
+        "WHERE pn_id IN (SELECT pn_id FROM product) ORDER BY ra, dec, name").fetchall()
+    for pn in pns:
+        number = pn["number"]
         products = products_of(con, pn["pn_id"])
         idents = [r["ident"] for r in con.execute("SELECT ident FROM pn_ident WHERE pn_id=? ORDER BY ident",
                                                   (pn["pn_id"],))]

@@ -60,9 +60,12 @@ outside that folder. Each release also carries the finished pages as
 
 After a reduction, in the directory of the tool:
 
-    gzip -c data/popiplan.sqlite > popiplan-<date>.sqlite.gz
     .venv/bin/popiplan site
+    gzip -c data/popiplan.sqlite > popiplan-<date>.sqlite.gz
     (cd site && zip -q -r ../popiplan-pages-<date>.zip .)
+
+`popiplan site` comes first: it numbers the nebulae that are new on the pages, and the
+database of the release has to hold those numbers.
 
 Then, on GitHub, "Releases", "Draft a new release", with the date as the tag and the two
 files attached. The database holds what the pages show and more: every selected frame, its
@@ -81,8 +84,11 @@ ETC is released or moved.
 - If the pages show no pictures, the address in `products_url` does not answer. Open one
   picture address from a page directly to see what the server says.
 - A page edited by hand in the site repository is overwritten by the next update.
-- The number of a nebula is its place in the order of right ascension. When a nebula is
-  added to the catalogue, the numbers after it change.
+- The catalogue number of a nebula is fixed. `popiplan site` gives the next free number to
+  each nebula that is new on the pages and stores it in the database. Always make the pages
+  from the database of the newest release, and make a release when new nebulae were
+  numbered: two copies of the database that number new nebulae separately can give the same
+  number to different nebulae.
 - The pages can be put on the site automatically after every change of the tool. GitHub
   needs a key for that, which only the owner of the site repository can create. It is not
   set up.
