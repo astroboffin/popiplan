@@ -3,8 +3,11 @@
   --surface: #ffffff; --surface-2: #f4f4f4; --line: #dddddd;
   --text: #191919; --text-2: #666666; --link: #1d62b3; --ok: #1a7f37; --bad: #b3261e;
 }
+/* The index has the layout of Henri Boffin's site, which has no dark mode: its white text column
+   would get light text. The class "light" keeps a page in the light colours. */
+:root.light { color-scheme: light; }
 @media (prefers-color-scheme: dark) {
-  :root { --surface: #151515; --surface-2: #202020; --line: #353535;
+  :root:not(.light) { --surface: #151515; --surface-2: #202020; --line: #353535;
           --text: #efefef; --text-2: #a0a0a0; --link: #6aa9f0; --ok: #57c26f; --bad: #f08a80; }
 }
 * { box-sizing: border-box; }

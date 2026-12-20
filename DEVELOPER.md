@@ -115,7 +115,7 @@ For a site that is complete on one disk, set `products_url` to an empty text. Th
 |---|---|
 | Which frames belong to which PN; the radii of 8', 4' and 2' | `match.py` (the rules are in its first lines) |
 | Addresses of the services and their mirrors | `config.toml`, sections `archive` and `catalogues` |
-| Heading of the main page; authors named in the footer; address of the products | `config.toml`, section `pages` |
+| Name of the catalogue on the PN pages; authors named with the licence; address of the products | `config.toml`, section `pages` |
 | Recipes and their parameters, images | `images.py` |
 | Astrometry against Gaia | `astrometry.py` |
 | Stacking, sky level, cosmic-ray rejection | `stack.py` |
@@ -123,7 +123,7 @@ For a site that is complete on one disk, set `products_url` to an empty text. Th
 | Recipes and their parameters, spectra | `spectra.py`; the plot is in `quicklook.py` |
 | What happens when the tool's own code fails on a frame or a PN | `guard.py` |
 | What a PN page says | `website.py` (`facts_of`, `binary_facts`) and `templates/pn.html` |
-| The index: columns, tags, filters, sort orders | `templates/index.html`, `static/index.js`, `static/style.css` |
+| The index: heading, menu bar, banner and footer (those of Henri Boffin's site), columns, tags, filters, sort orders | `templates/index.html`, `static/index.js`, `static/style.css` |
 | The binary list: which of its tables count, and as what | `binaries.py` (`SECTIONS`, `LEFT_OUT`) |
 
 After a change to the reduction, reduce the affected PNe again with `--retry`; after a

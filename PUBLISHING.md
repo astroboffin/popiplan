@@ -34,6 +34,9 @@ FORS pipeline nor the products:
 The result is in `site/`: `index.html` and the folders `pn` and `static`. The same database
 and the same version of the tool give the same files, so a second run changes nothing.
 Open `site/index.html` in a browser to look at the pages before publishing them.
+The index uses the style sheet and the banner picture of the site around it (`../../../default.css`,
+`../../../images/`), so its menu bar and banner show only once the pages are in the clone of the
+site repository.
 
 ## Putting the pages on the site
 
