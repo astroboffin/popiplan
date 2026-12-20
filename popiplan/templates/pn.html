@@ -19,7 +19,7 @@
   <div>
     <table class="facts">
       {% for label, value in facts %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
-      <tr><th>Elsewhere</th><td>{% for text, url in links %}<a href="{{ url }}">{{ text }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+      <tr><th>Elsewhere</th><td>{% if simbad %}SIMBAD: {% for site, url in simbad %}<a href="{{ url }}">{{ site }}</a>{% if not loop.last %}, {% endif %}{% endfor %} · {% endif %}{% for text, url in links %}<a href="{{ url }}">{{ text }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
     </table>
     {% if pn.mash_comments %}<p class="note">MASH note: {{ pn.mash_comments }}</p>{% endif %}
     {% if binary_list %}<p class="note">Binary central star: from the <a href="{{ binaries_url }}">list of binary central stars</a>

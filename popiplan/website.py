@@ -19,6 +19,8 @@ MASH_STATUS = {"T": "true PN (MASH)", "L": "likely PN (MASH)", "P": "possible PN
 SPECTRUM_FILES = (("spectrum_2d", "2D"), ("spectrum_2d_skysub", "2D sky-subtracted"),
                   ("spectrum_2d_flux", "2D flux-calibrated"), ("spectrum_1d", "1D"),
                   ("spectrum_1d_flux", "1D flux-calibrated"))
+# The CDS and the mirror it names: a nebula page links to both, because either can be down.
+SIMBAD_SITES = (("CDS", "https://simbad.cds.unistra.fr"), ("Harvard", "https://simbad.cfa.harvard.edu"))
 
 
 def products_of(con, pn_id):
@@ -127,15 +129,18 @@ def binary_facts(pn, binaries):
     return rows
 
 
+def simbad_links(pn):
+    """The page of the nebula at each SIMBAD site; none for a nebula that SIMBAD does not have."""
+    if not pn["simbad_id"]:
+        return []
+    ident = urllib.parse.quote(pn["simbad_id"])
+    return [(site, f"{address}/simbad/sim-id?Ident={ident}") for site, address in SIMBAD_SITES]
+
+
 def links_of(pn):
     position = urllib.parse.quote(f"{pn['ra']:.5f} {pn['dec']:+.5f}")
-    links = []
-    if pn["simbad_id"]:
-        links.append(("SIMBAD", "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=" + urllib.parse.quote(pn["simbad_id"])))
-    links.append(("Aladin Lite", f"https://aladin.cds.unistra.fr/AladinLite/?target={position}&fov=0.12"))
-    links.append(("ESO archive", "https://archive.eso.org/scienceportal/home?pos="
-                  f"{pn['ra']:.5f},{pn['dec']:.5f}&r=0.05"))
-    return links
+    return [("Aladin Lite", f"https://aladin.cds.unistra.fr/AladinLite/?target={position}&fov=0.12"),
+            ("ESO archive", f"https://archive.eso.org/scienceportal/home?pos={pn['ra']:.5f},{pn['dec']:.5f}&r=0.05")]
 
 
 def number_new(con):
@@ -229,7 +234,7 @@ def run(cfg, con):
             "SELECT * FROM pn_binary WHERE pn_id=? ORDER BY certain DESC, name", (pn["pn_id"],)).fetchall()
         page = env.get_template("pn.html").render(
             root="../", products=products_address("../"), pn=pn, number=number,
-            facts=facts_of(pn, idents) + binary_facts(pn, binaries), links=links_of(pn),
+            facts=facts_of(pn, idents) + binary_facts(pn, binaries), simbad=simbad_links(pn), links=links_of(pn),
             binary_list=binaries[0]["updated"] if binaries else None, images=images, spectra=spectra,
             colour=products["colour"][0] if products["colour"] else None,
             field=products["field"][0] if products["field"] else None, frames=frames,
