@@ -201,8 +201,10 @@ of ten PNe (`[reduce]` in `config.toml`); the logs of every recipe run stay in
 `popiplan site` writes static HTML into `site/`: an index with a colour thumbnail per PN
 (search, filter, sort) and one page per PN with the catalogue data, the images, the
 spectra with their plots, and the list of raw frames with the outcome for each.
-The heading of the index is `title` under `[pages]` in `config.toml`, and the authors named
-in the footer are `credit`. The index lists the nebulae in order of right ascension, each
+The page of a nebula names the catalogue in its browser tab as `title` under `[pages]` in
+`config.toml`, and every page names the authors, `credit`, with the licence. The index has
+the layout of Henri Boffin's site, where it is published: its menu bar, banner, heading and
+footer are in `popiplan/templates/index.html`. The index lists the nebulae in order of right ascension, each
 with its catalogue number; the page of a nebula shows the number too. A number is given
 once and kept in the database (table `pn_number`). The nebulae of the first catalogue are
 numbered in order of right ascension; a nebula added later gets the next free number, so
@@ -212,8 +214,9 @@ The pages hold no data. With `products_url` set, as it is in `config.toml`, ever
 and every file link is a full address under it, and `site/` is all there is to publish as
 pages. With `products_url` empty, the pages reach the products through the link
 `site/products`, for a site that is complete on one disk (`rsync -aL site/ host:path/`
-copies it with the link followed). `PUBLISHING.md` says where the pages and the products of
-POPIPlaN are published and how to update them.
+copies it with the link followed). Outside Henri Boffin's site the index lacks its menu bar
+and banner, which come from files of that site. `PUBLISHING.md` says where the pages and
+the products of POPIPlaN are published and how to update them.
 
 ## What was tested
 

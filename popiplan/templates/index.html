@@ -1,14 +1,49 @@
 {% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{# The index fits into the site around it, Henri Boffin's: its style sheet and banner (paths relative to
+   Research/PNe/POPIPlaN/), menu bar, text column and footer. The tool's credits go into the text column. #}
+{% block html_class %} class="light"{% endblock %}
+{% block title %}Henri Boffin – Science - Planetary nebulae - POPIPLaN II{% endblock %}
+{% block head %}<link href="../../../default.css" rel="stylesheet" type="text/css" media="all" />
+<link href="https://fonts.googleapis.com/css?family=Raleway" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css?family=Goudy+Bookletter+1911" rel="stylesheet">
+<link rel="stylesheet" href="{{ root }}static/style.css">
+<style>
+.hero {
+background-image: url(../../../images/eso1244a.jpg);
+background-repeat: no-repeat;
+background-position: 50% 50%;
+background-size: cover;
+margin-top: 47px;
+width: 100%;
+height : 200px;
+}
+/* style.css gives the footer of the tool's own pages the width of the text, a line above and smaller print */
+footer { max-width: none; margin: 0; padding: 0; border-top: none; font-size: 1rem; }
+</style>{% endblock %}
 {% block body %}
-<header>
-<h1>{{ title }}</h1>
-<p class="lead">{{ pns|length }} planetary nebulae with reduced VLT/FORS data from the ESO archive:
+<div class="navbar" id="myNavbar">
+  <a href="../../../index.html"><b>HENRI BOFFIN</b></a>
+  <a href="../../../Science.html" >Research</a>
+  <a href="../../../Research/binary.html" >Binary stars</a>
+  <a href="../index.html">Planetary nebulae</a>
+  <a href="../POPIPlaN/index.html" class="active">POPIPLaN II</a>
+  <a href="javascript:void(0);" class="icon" onclick="myFunction()">&#9776;</a>
+</div>
+
+<a href="https://www.eso.org/public/images/potw1850a/"><div class="hero"></div></a>
+<div style="width: 100%;height: 5px; background-color: #0079C2"></div>
+<div class="main">
+<div class="text" >
+
+<h1>POPIPlaN II</h1>
+
+<p>A VLT/FORS catalogue of images and spectra of planetary nebulae. Its backbone is the POPIPLaN survey.</p>
+<p>H.M.J. Boffin &amp; J. Vinther</p>
+<br>
+<p class="lead">This catalogue contains {{ pns|length }} planetary nebulae with reduced VLT/FORS data from the ESO archive:
 {{ n_images }} stacked images and {{ n_spectra }} long-slit spectra. POPIPlaN survey targets are marked.</p>
-<p class="note">The database holds {{ n_selected }} nebulae with archive frames in scope;
-{{ n_selected - pns|length }} have no reduced data yet.</p>
-</header>
-<main>
+
+<br>
 <div class="controls">
   <input id="search" type="search" placeholder="Name or PN G number" aria-label="Search by name">
   <select id="kind" aria-label="Kind of data">
@@ -54,6 +89,27 @@
 </a>
 {% endfor %}
 </div>
-</main>
 <script src="static/index.js"></script>
+
+{{ self.credits() }}
+
+</div>
+</div>
 {% endblock %}
+{% block footer %}<footer>
+
+<div id="copyright" class="container">
+	<p>Copyright (c) 2013-2026 <a href="http://www.eso.org/~hboffin/">eso.org/~hboffin</a>. All rights reserved. | Design by N. Boffin</p>
+</div>
+</footer>
+
+<script>
+function myFunction() {
+    var x = document.getElementById("myNavbar");
+    if (x.className === "navbar") {
+        x.className += " responsive";
+    } else {
+        x.className = "navbar";
+    }
+}
+</script>{% endblock %}

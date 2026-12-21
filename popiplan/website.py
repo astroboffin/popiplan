@@ -260,7 +260,6 @@ def run(cfg, con):
         })
     index = env.get_template("index.html").render(
         root="", products=products_address(""), pns=cards,
-        n_images=n_images, n_spectra=n_spectra,
-        n_selected=con.execute("SELECT count(*) FROM pn").fetchone()[0], **common)
+        n_images=n_images, n_spectra=n_spectra, **common)
     (site / "index.html").write_text(index)
     print(f"site: {len(cards)} nebulae, {n_images} images, {n_spectra} spectra in {site}")

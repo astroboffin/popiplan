@@ -74,8 +74,8 @@ batch = 10               # PNe reduced together; their intermediate files exist 
 keep_intermediate = false
 
 [pages]
-title = "POPIPlaN"       # heading of the main page
-credit = "Boffin, H.M.J. & Vinther, J."   # authors of the catalogue, named in the footer with its licence
+title = "POPIPlaN"       # name of the catalogue in the browser tab of a nebula's page
+credit = "Boffin, H.M.J. & Vinther, J."   # authors of the catalogue, named with its licence at the end of every page
 # Address of the product files when they are published apart from the pages.
 # Empty: the pages reach them through site/products, for a site that is complete on one disk.
 products_url = "https://etc.eso.org/popiplan/products/"
